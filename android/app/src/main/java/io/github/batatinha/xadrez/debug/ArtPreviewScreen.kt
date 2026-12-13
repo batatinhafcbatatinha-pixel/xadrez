@@ -38,6 +38,9 @@ fun ArtPreviewScreen() {
     var round by remember { mutableStateOf(0) }
     val controller = remember(fen, round) { BoardController(Game(Position.fromFen(fen)), setOf(Side.WHITE, Side.BLACK)) }
     val effects = remember { EffectsLayerState() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val feedback = remember { io.github.batatinha.xadrez.audio.BoardFeedback(ctx) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { feedback.release() } }
     Column(
         Modifier.fillMaxSize().background(theme.background).systemBarsPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -46,6 +49,7 @@ fun ArtPreviewScreen() {
         Spacer(Modifier.weight(1f))
         key(controller) {
             ChessBoard(controller, theme, flipped = false, effectsState = effects, onEffect = { e ->
+                feedback.onEffect(e)
                 if (e is io.github.batatinha.xadrez.board.BoardEffect.AskPromotion) controller.choosePromotion(PieceType.QUEEN)
             })
         }
