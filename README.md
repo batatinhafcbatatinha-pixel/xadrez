@@ -15,7 +15,16 @@ A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e cód
 
 - **Bots com personalidade**: 6 adversários do nível 400 ao 2000, cada um com rosto, humor e falas próprias. Vencer um libera o próximo.
 - **Puzzles**: ~3.700 problemas do banco do Lichess, com combo, dica e rating.
-- **Modos malucos**: Chess960, Três xeques, Rei da colina, Crazyhouse, Atômico, Antixadrez, Horda, Corrida de reis, Minichess (5x5), Los Alamos (6x6) e Tinychess (4x5), contra bot ou em duelo.
+- **Modos malucos**, contra bot ou em duelo:
+  - **Chess960**: peças de trás embaralhadas.
+  - **Três xeques**: dê 3 xeques e vença.
+  - **Rei da colina**: leve o rei ao centro.
+  - **Crazyhouse**: peças capturadas voltam para o seu lado.
+  - **Atômico**: toda captura explode.
+  - **Antixadrez**: perca todas as peças.
+  - **Horda**: 36 peões contra um exército.
+  - **Corrida de reis**: primeiro rei na última fileira vence.
+  - **Minichess**, **Los Alamos** e **Tinychess**: tabuleiros 5x5, 6x6 e 4x5.
 - **Duelo**: dois jogadores no mesmo celular.
 - **Relógio**: bullet, blitz (com incremento), partidas longas ou sem limite.
 - **Temas**: Noite, Floresta, Doce, Madeira e Neon.
