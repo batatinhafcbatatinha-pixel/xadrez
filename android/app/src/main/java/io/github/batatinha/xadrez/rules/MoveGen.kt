@@ -1,45 +1,52 @@
 package io.github.batatinha.xadrez.rules
 
+import kotlin.math.abs
+
 private val KNIGHT_STEPS = listOf(1 to 2, 2 to 1, 2 to -1, 1 to -2, -1 to -2, -2 to -1, -2 to 1, -1 to 2)
 private val KING_STEPS = listOf(1 to 0, 1 to 1, 0 to 1, -1 to 1, -1 to 0, -1 to -1, 0 to -1, 1 to -1)
 private val ROOK_DIRS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 private val BISHOP_DIRS = listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)
-private val PROMOTIONS = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
+private val DROPPABLE = listOf(PieceType.PAWN, PieceType.KNIGHT, PieceType.BISHOP, PieceType.ROOK, PieceType.QUEEN)
 
-private fun Square.offset(df: Int, dr: Int): Square? {
-    val f = file + df
-    val r = rank + dr
-    return if (f in 0..7 && r in 0..7) Square.of(f, r) else null
+private fun Position.off(sq: Square, df: Int, dr: Int): Square? {
+    val f = sq.file + df
+    val r = sq.rank + dr
+    return if (variant.inBounds(f, r)) Square.of(f, r) else null
 }
 
-fun Position.kingSquare(side: Side): Square =
-    (0..63).map(::Square).first { pieceAt(it) == Piece(side, PieceType.KING) }
+fun Position.kingSquareOrNull(side: Side): Square? =
+    squares.firstOrNull { pieceAt(it) == Piece(side, PieceType.KING) }
+
+fun Position.kingSquare(side: Side): Square = kingSquareOrNull(side) ?: error("Sem rei ${side}")
+
+/** Casas vizinhas (as 8 em volta) dentro do tabuleiro. */
+fun Position.neighbors(sq: Square): List<Square> = KING_STEPS.mapNotNull { (df, dr) -> off(sq, df, dr) }
 
 fun Position.isAttacked(sq: Square, by: Side): Boolean {
-    // Peões: um peão de `by` ataca sq se estiver uma fileira "atrás" na diagonal.
     val pawnDr = if (by == Side.WHITE) -1 else 1
     for (df in listOf(-1, 1)) {
-        val s = sq.offset(df, pawnDr) ?: continue
+        val s = off(sq, df, pawnDr) ?: continue
         if (pieceAt(s) == Piece(by, PieceType.PAWN)) return true
     }
     for ((df, dr) in KNIGHT_STEPS) {
-        val s = sq.offset(df, dr) ?: continue
+        val s = off(sq, df, dr) ?: continue
         if (pieceAt(s) == Piece(by, PieceType.KNIGHT)) return true
     }
-    for ((df, dr) in KING_STEPS) {
-        val s = sq.offset(df, dr) ?: continue
+    // no atômico o rei não captura, então não ataca
+    if (!variant.atomic) for ((df, dr) in KING_STEPS) {
+        val s = off(sq, df, dr) ?: continue
         if (pieceAt(s) == Piece(by, PieceType.KING)) return true
     }
     fun slides(dirs: List<Pair<Int, Int>>, types: Set<PieceType>): Boolean {
         for ((df, dr) in dirs) {
-            var s = sq.offset(df, dr)
+            var s = off(sq, df, dr)
             while (s != null) {
                 val p = pieceAt(s)
                 if (p != null) {
                     if (p.side == by && p.type in types) return true
                     break
                 }
-                s = s.offset(df, dr)
+                s = off(s, df, dr)
             }
         }
         return false
@@ -48,40 +55,105 @@ fun Position.isAttacked(sq: Square, by: Side): Boolean {
         slides(BISHOP_DIRS, setOf(PieceType.BISHOP, PieceType.QUEEN))
 }
 
-fun Position.isInCheck(): Boolean = isAttacked(kingSquare(sideToMove), sideToMove.other)
+/** O rei de [side] está em xeque? (Antixadrez não tem xeque; no atômico reis encostados não estão.) */
+fun Position.isInCheck(side: Side = sideToMove): Boolean {
+    if (variant.antichess) return false
+    val k = kingSquareOrNull(side) ?: return false
+    if (variant.atomic) {
+        val other = kingSquareOrNull(side.other)
+        if (other != null && other in neighbors(k)) return false
+    }
+    return isAttacked(k, side.other)
+}
+
+/** Para o roque: rei e torre e onde cada um termina. */
+data class CastleInfo(val king: Square, val rook: Square, val kingTo: Square, val rookTo: Square)
+
+/** Se o lance é um roque, devolve os detalhes. No 960 o lance é "rei captura a própria torre". */
+fun Position.castleInfo(m: Move): CastleInfo? {
+    if (m.drop != null || variant.castling == CastlingMode.NONE) return null
+    val king = pieceAt(m.from) ?: return null
+    if (king.type != PieceType.KING) return null
+    val rank = m.from.rank
+    val rookSq: Square = when (variant.castling) {
+        CastlingMode.CHESS960 -> m.to.takeIf { pieceAt(it) == Piece(king.side, PieceType.ROOK) } ?: return null
+        else -> {
+            if (m.to.rank != rank || abs(m.to.file - m.from.file) != 2) return null
+            val kingside = m.to.file > m.from.file
+            castling.firstOrNull { it.rank == rank && (it.file > m.from.file) == kingside && pieceAt(it) == Piece(king.side, PieceType.ROOK) }
+                ?: return null
+        }
+    }
+    val kingside = rookSq.file > m.from.file
+    return CastleInfo(m.from, rookSq, Square.of(if (kingside) 6 else 2, rank), Square.of(if (kingside) 5 else 3, rank))
+}
+
+private fun Position.castleMoves(us: Side): List<Move> {
+    if (variant.castling == CastlingMode.NONE) return emptyList()
+    val k = kingSquareOrNull(us) ?: return emptyList()
+    val rank = if (us == Side.WHITE) 0 else variant.ranks - 1
+    if (k.rank != rank || isInCheck(us)) return emptyList()
+    val out = ArrayList<Move>(2)
+    for (r in castling) {
+        if (r.rank != rank || pieceAt(r) != Piece(us, PieceType.ROOK)) continue
+        val kingside = r.file > k.file
+        val kTo = Square.of(if (kingside) 6 else 2, rank)
+        val rTo = Square.of(if (kingside) 5 else 3, rank)
+        // todas as casas entre rei/torre e seus destinos devem estar livres (fora os dois)
+        val span = listOf(k.file, r.file, kTo.file, rTo.file)
+        val free = (span.min()..span.max()).all { f ->
+            val s = Square.of(f, rank)
+            s == k || s == r || pieceAt(s) == null
+        }
+        if (!free) continue
+        // o rei não pode passar por casa atacada
+        val step = if (kTo.file >= k.file) 1 else -1
+        var safe = true
+        var f = k.file
+        while (true) {
+            val s = Square.of(f, rank)
+            if (s != k && isAttacked(s, us.other)) { safe = false; break }
+            if (f == kTo.file) break
+            f += step
+        }
+        if (!safe) continue
+        out += if (variant.castling == CastlingMode.CHESS960) Move(k, r) else Move(k, kTo)
+    }
+    return out
+}
 
 private fun Position.pseudoMoves(): List<Move> {
     val us = sideToMove
     val moves = ArrayList<Move>(48)
-    for (i in 0..63) {
-        val from = Square(i)
+    val lastRank = if (us == Side.WHITE) variant.ranks - 1 else 0
+    for (from in squares) {
         val p = pieceAt(from) ?: continue
         if (p.side != us) continue
         when (p.type) {
             PieceType.PAWN -> {
                 val dir = if (us == Side.WHITE) 1 else -1
-                val startRank = if (us == Side.WHITE) 1 else 6
-                val lastRank = if (us == Side.WHITE) 7 else 0
+                val startRank = if (us == Side.WHITE) 1 else variant.ranks - 2
                 fun add(to: Square) {
-                    if (to.rank == lastRank) PROMOTIONS.forEach { moves += Move(from, to, it) } else moves += Move(from, to)
+                    if (to.rank == lastRank) variant.promotions.forEach { moves += Move(from, to, it) } else moves += Move(from, to)
                 }
-                val one = from.offset(0, dir)
+                val one = off(from, 0, dir)
                 if (one != null && pieceAt(one) == null) {
                     add(one)
-                    val two = from.offset(0, 2 * dir)
-                    if (from.rank == startRank && two != null && pieceAt(two) == null) moves += Move(from, two)
+                    val two = off(from, 0, 2 * dir)
+                    if (variant.doubleStep && from.rank == startRank && two != null && pieceAt(two) == null) moves += Move(from, two)
                 }
                 for (df in listOf(-1, 1)) {
-                    val to = from.offset(df, dir) ?: continue
+                    val to = off(from, df, dir) ?: continue
                     val target = pieceAt(to)
                     if ((target != null && target.side != us) || to == enPassant) add(to)
                 }
             }
             PieceType.KNIGHT, PieceType.KING -> {
                 for ((df, dr) in if (p.type == PieceType.KNIGHT) KNIGHT_STEPS else KING_STEPS) {
-                    val to = from.offset(df, dr) ?: continue
+                    val to = off(from, df, dr) ?: continue
                     val target = pieceAt(to)
-                    if (target == null || target.side != us) moves += Move(from, to)
+                    // no atômico o rei não captura
+                    if (target == null || (target.side != us && !(variant.atomic && p.type == PieceType.KING))) moves += Move(from, to)
                 }
             }
             else -> {
@@ -91,82 +163,146 @@ private fun Position.pseudoMoves(): List<Move> {
                     else -> ROOK_DIRS + BISHOP_DIRS
                 }
                 for ((df, dr) in dirs) {
-                    var to = from.offset(df, dr)
+                    var to = off(from, df, dr)
                     while (to != null) {
                         val target = pieceAt(to)
                         if (target == null) moves += Move(from, to) else {
                             if (target.side != us) moves += Move(from, to)
                             break
                         }
-                        to = to.offset(df, dr)
+                        to = off(to, df, dr)
                     }
                 }
             }
         }
     }
-    // Roque
-    val rank = if (us == Side.WHITE) 0 else 7
-    val king = Square.of(4, rank)
-    if (pieceAt(king) == Piece(us, PieceType.KING) && !isAttacked(king, us.other)) {
-        val kChar = if (us == Side.WHITE) 'K' else 'k'
-        val qChar = if (us == Side.WHITE) 'Q' else 'q'
-        if (kChar in castling && pieceAt(Square.of(7, rank)) == Piece(us, PieceType.ROOK) &&
-            pieceAt(Square.of(5, rank)) == null && pieceAt(Square.of(6, rank)) == null &&
-            !isAttacked(Square.of(5, rank), us.other) && !isAttacked(Square.of(6, rank), us.other)
-        ) moves += Move(king, Square.of(6, rank))
-        if (qChar in castling && pieceAt(Square.of(0, rank)) == Piece(us, PieceType.ROOK) &&
-            pieceAt(Square.of(1, rank)) == null && pieceAt(Square.of(2, rank)) == null && pieceAt(Square.of(3, rank)) == null &&
-            !isAttacked(Square.of(3, rank), us.other) && !isAttacked(Square.of(2, rank), us.other)
-        ) moves += Move(king, Square.of(2, rank))
+    moves += castleMoves(us)
+    if (variant.drops) {
+        for (t in DROPPABLE) {
+            if (pocket(us, t) == 0) continue
+            for (sq in squares) {
+                if (pieceAt(sq) != null) continue
+                if (t == PieceType.PAWN && (sq.rank == 0 || sq.rank == variant.ranks - 1)) continue
+                moves += Move.drop(t, sq)
+            }
+        }
     }
     return moves
 }
 
+/** É captura? (inclui en passant; roque 960 não é) */
+fun Position.isCapture(m: Move): Boolean {
+    if (m.drop != null || castleInfo(m) != null) return false
+    return pieceAt(m.to) != null || isEnPassant(m)
+}
+
 fun Position.legalMoves(): List<Move> {
     val us = sideToMove
-    return pseudoMoves().filter { m ->
+    val pseudo = pseudoMoves()
+    if (variant.antichess) {
+        val captures = pseudo.filter { isCapture(it) }
+        return captures.ifEmpty { pseudo }
+    }
+    return pseudo.filter { m ->
         val next = play(m)
-        !next.isAttacked(next.kingSquare(us), us.other)
+        val mine = next.kingSquareOrNull(us)
+        when {
+            mine == null -> false
+            variant.atomic && next.kingSquareOrNull(us.other) == null -> true
+            else -> !next.isInCheck(us)
+        }
     }
 }
 
-/** É roque? (rei andando duas colunas) */
-fun Position.isCastleMove(m: Move): Boolean = isCastle(m)
+/** É roque? */
+fun Position.isCastleMove(m: Move): Boolean = castleInfo(m) != null
 
-internal fun Position.isCastle(m: Move): Boolean =
-    pieceAt(m.from)?.type == PieceType.KING && kotlin.math.abs(m.to.file - m.from.file) == 2
+internal fun Position.isCastle(m: Move): Boolean = castleInfo(m) != null
 
 /** É en passant? (peão indo na diagonal para casa vazia) */
 internal fun Position.isEnPassant(m: Move): Boolean =
-    pieceAt(m.from)?.type == PieceType.PAWN && m.from.file != m.to.file && pieceAt(m.to) == null
+    m.drop == null && pieceAt(m.from)?.type == PieceType.PAWN && m.from.file != m.to.file && pieceAt(m.to) == null
+
+/** Casas que explodem numa captura atômica (além do capturador). */
+fun Position.explosion(m: Move): List<Square> {
+    if (!variant.atomic || !isCapture(m)) return emptyList()
+    val victim = if (isEnPassant(m)) Square.of(m.to.file, m.from.rank) else m.to
+    return (listOf(victim) + neighbors(m.to).filter { s -> pieceAt(s)?.let { it.type != PieceType.PAWN } == true && s != m.from })
+        .distinct()
+}
 
 /** Aplica um lance (sem checar legalidade). */
 fun Position.play(m: Move): Position {
     val b = boardCopy()
-    val piece = b[m.from.index] ?: throw IllegalArgumentException("Sem peça em ${m.from}")
-    val captured = b[m.to.index]
-    val us = piece.side
-    if (isEnPassant(m)) b[Square.of(m.to.file, m.from.rank).index] = null
-    if (isCastle(m)) {
-        val rank = m.from.rank
-        val (rf, rt) = if (m.to.file == 6) 7 to 5 else 0 to 3
-        b[Square.of(rt, rank).index] = b[Square.of(rf, rank).index]
-        b[Square.of(rf, rank).index] = null
-    }
-    b[m.from.index] = null
-    b[m.to.index] = if (m.promotion != null) Piece(us, m.promotion) else piece
-
+    val us = sideToMove
+    val newPockets = HashMap(pockets)
+    val newPromoted = HashSet(promoted)
     val newCastling = castling.toMutableSet()
-    if (piece.type == PieceType.KING) {
-        if (us == Side.WHITE) newCastling.removeAll(setOf('K', 'Q')) else newCastling.removeAll(setOf('k', 'q'))
+
+    if (m.drop != null) {
+        b[m.to.index] = Piece(us, m.drop)
+        val key = Piece(us, m.drop)
+        newPockets[key] = (newPockets[key] ?: 1) - 1
+        val half = if (m.drop == PieceType.PAWN) 0 else halfmoveClock + 1
+        val full = if (us == Side.BLACK) fullmoveNumber + 1 else fullmoveNumber
+        return finish(b, newCastling, null, half, full, newPockets, newPromoted)
     }
-    for (sq in listOf(m.from, m.to)) when (sq.name) {
-        "a1" -> newCastling.remove('Q'); "h1" -> newCastling.remove('K')
-        "a8" -> newCastling.remove('q'); "h8" -> newCastling.remove('k')
+
+    val piece = b[m.from.index] ?: throw IllegalArgumentException("Sem peça em ${m.from}")
+    val castle = castleInfo(m)
+    val ep = isEnPassant(m)
+    val capturedSq = when {
+        castle != null -> null
+        ep -> Square.of(m.to.file, m.from.rank)
+        b[m.to.index] != null -> m.to
+        else -> null
     }
-    val ep = if (piece.type == PieceType.PAWN && kotlin.math.abs(m.to.rank - m.from.rank) == 2)
+    val captured = capturedSq?.let { b[it.index] }
+
+    if (castle != null) {
+        b[castle.king.index] = null
+        b[castle.rook.index] = null
+        b[castle.kingTo.index] = piece
+        b[castle.rookTo.index] = Piece(us, PieceType.ROOK)
+    } else {
+        if (variant.drops && captured != null) {
+            val type = if (capturedSq in newPromoted) PieceType.PAWN else captured.type
+            val key = Piece(us, type)
+            newPockets[key] = (newPockets[key] ?: 0) + 1
+        }
+        if (capturedSq != null) { b[capturedSq.index] = null; newPromoted.remove(capturedSq) }
+        b[m.from.index] = null
+        b[m.to.index] = if (m.promotion != null) Piece(us, m.promotion) else piece
+        if (newPromoted.remove(m.from) || (m.promotion != null && variant.drops)) newPromoted += m.to
+        if (variant.atomic && captured != null) {
+            for (s in explosion(m)) b[s.index] = null
+            b[m.to.index] = null
+        }
+    }
+
+    if (piece.type == PieceType.KING) newCastling.removeAll { it.rank == m.from.rank }
+    newCastling.removeAll { b[it.index] != Piece(if (it.rank == 0) Side.WHITE else Side.BLACK, PieceType.ROOK) }
+    // rei sumiu (atômico) => sem roque daquele lado
+    for (side in Side.entries) {
+        val rank = if (side == Side.WHITE) 0 else variant.ranks - 1
+        if (Position.boardSquares(variant).none { b[it.index] == Piece(side, PieceType.KING) }) newCastling.removeAll { it.rank == rank }
+    }
+    val epSq = if (piece.type == PieceType.PAWN && abs(m.to.rank - m.from.rank) == 2)
         Square.of(m.from.file, (m.from.rank + m.to.rank) / 2) else null
     val half = if (piece.type == PieceType.PAWN || captured != null) 0 else halfmoveClock + 1
     val full = if (us == Side.BLACK) fullmoveNumber + 1 else fullmoveNumber
-    return Position(b, us.other, newCastling, ep, half, full)
+    return finish(b, newCastling, epSq, half, full, newPockets, newPromoted)
+}
+
+private fun Position.finish(
+    b: Array<Piece?>, castling: Set<Square>, ep: Square?, half: Int, full: Int,
+    pockets: Map<Piece, Int>, promoted: Set<Square>,
+): Position {
+    val us = sideToMove
+    val next = Position(b, us.other, castling, ep, half, full, variant, checksGiven, pockets.filterValues { it > 0 }, promoted)
+    if (variant.checksToWin > 0 && next.isInCheck(us.other)) {
+        val c = if (us == Side.WHITE) checksGiven.copy(first = checksGiven.first + 1) else checksGiven.copy(second = checksGiven.second + 1)
+        return Position(b, us.other, castling, ep, half, full, variant, c, next.pockets, promoted)
+    }
+    return next
 }

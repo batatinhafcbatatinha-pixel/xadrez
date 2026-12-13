@@ -19,7 +19,7 @@ class BotBrain(private val engine: ChessEngine, private val rng: Random = Random
     /** Avaliação (do ponto de vista de quem joga) da última análise; usada para detectar vacilos. */
     suspend fun decide(bot: Bot, pos: Position): Pair<BotDecision, List<EngineLine>> {
         val legal = pos.legalMoves()
-        val lines = engine.analyze(pos.toFen(), bot.multiPv, bot.depth).filter { it.move in legal }
+        val lines = engine.analyze(pos.toFen(), bot.multiPv, bot.depth, variant = pos.variant).filter { it.move in legal }
         val eval = lines.firstOrNull()?.cp
         if (lines.isEmpty()) return BotDecision(legal.random(rng), null) to lines
         if (rng.nextFloat() < bot.randomChance) return BotDecision(legal.random(rng), eval) to lines

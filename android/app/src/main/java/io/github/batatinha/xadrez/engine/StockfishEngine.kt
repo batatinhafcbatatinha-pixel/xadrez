@@ -1,6 +1,8 @@
 package io.github.batatinha.xadrez.engine
 
 import io.github.batatinha.xadrez.rules.Move
+import io.github.batatinha.xadrez.rules.Variant
+import io.github.batatinha.xadrez.rules.Variants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,12 +14,34 @@ import java.io.BufferedWriter
 data class EngineLine(val move: Move, val cp: Int, val mate: Int?, val pv: List<Move>)
 
 interface ChessEngine {
-    suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int? = null): List<EngineLine>
+    suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int? = null, variant: Variant = Variants.STANDARD): List<EngineLine>
     fun close()
 }
 
-/** Stockfish rodando como processo (libstockfish.so é um executável), falando UCI. */
-class StockfishEngine(private val nativeDir: String) : ChessEngine {
+/** Escolhe o motor pela variante: Stockfish oficial no xadrez normal, Fairy-Stockfish nas variantes. */
+class EngineRouter(private val stockfish: ChessEngine, private val fairy: ChessEngine) : ChessEngine {
+    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?, variant: Variant) =
+        (if (variant.engineVariant == null) stockfish else fairy).analyze(fen, multiPv, depth, movetimeMs, variant)
+
+    suspend fun warmUp(variant: Variant) {
+        ((if (variant.engineVariant == null) stockfish else fairy) as? StockfishEngine)?.warmUp(variant)
+    }
+
+    override fun close() { stockfish.close(); fairy.close() }
+}
+
+/**
+ * Motor UCI rodando como processo (os .so em jniLibs são executáveis).
+ * [binary] = "libstockfish.so" ou "libfairy.so"; [variantsIni] = arquivo de variantes extras do Fairy.
+ */
+class StockfishEngine(
+    private val nativeDir: String,
+    private val binary: String = "libstockfish.so",
+    private val variantsIni: String? = null,
+    /** Opções UCI extras enviadas ao iniciar. */
+    private val options: Map<String, String> = emptyMap(),
+) : ChessEngine {
+    private var currentVariant: String? = null
     private var process: Process? = null
     private lateinit var input: BufferedWriter
     private lateinit var output: BufferedReader
@@ -38,23 +62,40 @@ class StockfishEngine(private val nativeDir: String) : ChessEngine {
 
     private fun ensureStarted() {
         if (process?.isAlive == true) return
-        val p = ProcessBuilder("$nativeDir/libstockfish.so").redirectErrorStream(true).start()
+        val p = ProcessBuilder("$nativeDir/$binary").redirectErrorStream(true).start()
+        currentVariant = null
         process = p
         input = p.outputStream.bufferedWriter()
         output = p.inputStream.bufferedReader()
         send("uci"); waitFor("uciok")
         send("setoption name Threads value 2")
         send("setoption name Hash value 32")
+        variantsIni?.let { send("setoption name VariantPath value $it") }
+        options.forEach { (k, v) -> send("setoption name $k value $v") }
         send("isready"); waitFor("readyok")
     }
 
-    /** Aquece o motor (carrega a rede) sem bloquear a interface. */
-    suspend fun warmUp() = mutex.withLock { withContext(Dispatchers.IO) { ensureStarted() } }
+    private fun selectVariant(v: Variant) {
+        val name = v.engineVariant ?: return
+        val key = name + if (v.castling == io.github.batatinha.xadrez.rules.CastlingMode.CHESS960) "/960" else ""
+        if (key == currentVariant) return
+        send("setoption name UCI_Variant value $name")
+        send("setoption name UCI_Chess960 value ${v.castling == io.github.batatinha.xadrez.rules.CastlingMode.CHESS960}")
+        send("ucinewgame")
+        send("isready"); waitFor("readyok")
+        currentVariant = key
+    }
 
-    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?): List<EngineLine> =
+    /** Aquece o motor (carrega a rede) sem bloquear a interface. */
+    suspend fun warmUp(variant: Variant = Variants.STANDARD) = mutex.withLock {
+        withContext(Dispatchers.IO) { ensureStarted(); selectVariant(variant) }
+    }
+
+    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?, variant: Variant): List<EngineLine> =
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 ensureStarted()
+                selectVariant(variant)
                 send("setoption name MultiPV value $multiPv")
                 send("position fen $fen")
                 send(if (movetimeMs != null) "go depth $depth movetime $movetimeMs" else "go depth $depth")

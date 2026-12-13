@@ -15,11 +15,12 @@ A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e cód
 
 - **Bots com personalidade**: 6 adversários do nível 400 ao 2000, cada um com rosto, humor e falas próprias. Vencer um libera o próximo.
 - **Puzzles**: ~3.700 problemas do banco do Lichess, com combo, dica e rating.
+- **Modos malucos**: Chess960, Três xeques, Rei da colina, Crazyhouse, Atômico, Antixadrez, Minichess (5x5), Los Alamos (6x6) e Tinychess (4x5), contra bot ou em duelo.
 - **Duelo**: dois jogadores no mesmo celular.
-- **Relógio**: 5, 10, 15, 30 min, 1 hora ou sem limite.
+- **Relógio**: bullet, blitz (com incremento), partidas longas ou sem limite.
 - **Temas**: Noite, Floresta, Doce, Madeira e Neon.
 
-Tudo roda offline: o motor é o [Stockfish](https://stockfishchess.org/) rodando no próprio aparelho.
+Tudo roda offline: o [Stockfish](https://stockfishchess.org/) joga o xadrez normal e o [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) as variantes, ambos no próprio aparelho.
 
 ## Como compilar
 
@@ -27,6 +28,7 @@ Requer Android SDK, NDK e JDK 17. Só arm64.
 
 ```sh
 bash tools/build_stockfish.sh      # baixa e compila o Stockfish para Android (uma vez)
+bash tools/build_fairy.sh          # idem para o Fairy-Stockfish
 cd android && ./gradlew assembleDebug
 ```
 
@@ -34,7 +36,7 @@ Kotlin + Jetpack Compose. O tabuleiro, as regras e as animações são código p
 
 ## Créditos
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish) (GPL-3.0)
+- [Stockfish](https://github.com/official-stockfish/Stockfish) e [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) (GPL-3.0)
 - Puzzles do [banco de dados do Lichess](https://database.lichess.org/) (CC0)
 - Fonte [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License)
 

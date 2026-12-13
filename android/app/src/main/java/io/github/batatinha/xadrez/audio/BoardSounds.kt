@@ -25,6 +25,7 @@ class BoardSounds(private val context: Context) {
     private val deselect = load(R.raw.som_desselecionar)
     private val invalid = load(R.raw.som_invalido)
     private val check = load(R.raw.som_xeque)
+    private val explode = load(R.raw.som_explosao)
     private val combo = load(
         R.raw.som_combo_1, R.raw.som_combo_2, R.raw.som_combo_3, R.raw.som_combo_4,
         R.raw.som_combo_5, R.raw.som_combo_6, R.raw.som_combo_7, R.raw.som_combo_8,
@@ -42,6 +43,7 @@ class BoardSounds(private val context: Context) {
         Sound.DESELECT -> play(deselect, 0.7f)
         Sound.INVALID -> play(invalid, 0.8f, varyPitch = false)
         Sound.CHECK -> play(check, 0.7f, varyPitch = false)
+        Sound.EXPLODE -> play(explode)
     }
 
     /** Escala do combo nos puzzles: passo 1..8. */

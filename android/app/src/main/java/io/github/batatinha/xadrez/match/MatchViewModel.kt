@@ -11,12 +11,15 @@ import io.github.batatinha.xadrez.bots.BotEvent
 import io.github.batatinha.xadrez.bots.Bots
 import io.github.batatinha.xadrez.bots.Mood
 import io.github.batatinha.xadrez.engine.ChessEngine
-import io.github.batatinha.xadrez.engine.StockfishEngine
+import io.github.batatinha.xadrez.engine.EngineRouter
 import io.github.batatinha.xadrez.rules.Game
 import io.github.batatinha.xadrez.rules.Outcome
 import io.github.batatinha.xadrez.rules.PieceType
 import io.github.batatinha.xadrez.rules.PlayedMove
 import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.rules.Variant
+import io.github.batatinha.xadrez.rules.Variants
+import io.github.batatinha.xadrez.rules.winner
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,9 +41,10 @@ class MatchViewModel(
     val time: TimeControl,
     private val engine: ChessEngine,
     private val prefs: Prefs,
+    val variant: Variant = Variants.STANDARD,
 ) : ViewModel() {
     val botSide = playerSide.other
-    val controller = BoardController(Game(), setOf(playerSide))
+    val controller = BoardController(Game.of(variant), setOf(playerSide))
     private val brain = BotBrain(engine)
     private var serial = 0
     private var lastSpokenMs = 0L
@@ -67,7 +71,7 @@ class MatchViewModel(
     init {
         controller.onGameChanged = ::onChanged
         viewModelScope.launch {
-            (engine as? StockfishEngine)?.warmUp()
+            (engine as? EngineRouter)?.warmUp(controller.game.variant)
             if (controller.game.position.sideToMove == botSide) scheduleBot()
         }
         if (!time.unlimited) startClock()
@@ -164,18 +168,16 @@ class MatchViewModel(
         botJob?.cancel()
         _thinking.value = false
         _result.value = o
-        val winner = when (o) {
-            is Outcome.Checkmate -> o.winner
-            is Outcome.Resign -> o.winner
-            is Outcome.Timeout -> o.winner
-            else -> null
-        }
+        val winner = o.winner
         when (winner) {
             botSide -> say(BotEvent.BOT_WINS, force = true)
             playerSide -> {
                 say(BotEvent.BOT_LOSES, force = true)
-                prefs.markBeaten(bot.id)
-                prefs.unlockUpTo(Bots.all.indexOf(bot) + 2)
+                // a escada de bots avança só no xadrez normal
+                if (variant == Variants.STANDARD) {
+                    prefs.markBeaten(bot.id)
+                    prefs.unlockUpTo(Bots.all.indexOf(bot) + 2)
+                }
             }
             else -> say(BotEvent.DRAW, force = true)
         }

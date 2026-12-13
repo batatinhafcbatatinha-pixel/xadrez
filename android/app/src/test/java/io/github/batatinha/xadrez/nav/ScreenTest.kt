@@ -8,7 +8,10 @@ import org.junit.Test
 class ScreenTest {
     @Test
     fun `telas sobrevivem a ida e volta pelo texto salvo`() {
-        val all = listOf(Screen.Home, Screen.Puzzles, Screen.Local, Screen.Themes, Screen.Match("barao", Side.BLACK, "3+2", 3))
+        val all = listOf(
+            Screen.Home, Screen.Puzzles, Screen.Local(), Screen.Local("atomic"), Screen.Themes, Screen.Crazy, Screen.VariantSetup("crazyhouse"),
+            Screen.Match("barao", Side.BLACK, "3+2", 3), Screen.Match("pipoca", Side.WHITE, "1+0", 0, "960"),
+        )
         for (s in all) assertEquals(s, Screen.decode(s.encode()))
     }
 

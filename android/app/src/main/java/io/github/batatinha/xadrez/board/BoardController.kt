@@ -8,7 +8,8 @@ import io.github.batatinha.xadrez.rules.Position
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.Square
 import io.github.batatinha.xadrez.rules.isInCheck
-import io.github.batatinha.xadrez.rules.kingSquare
+import io.github.batatinha.xadrez.rules.castleInfo
+import io.github.batatinha.xadrez.rules.kingSquareOrNull
 import io.github.batatinha.xadrez.rules.legalMoves
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,8 @@ data class BoardUiState(
     val hover: Square?,
     val pendingPromotion: Move?,
     val interactive: Boolean,
+    /** Peça do bolso escolhida para colocar (crazyhouse). */
+    val selectedDrop: PieceType? = null,
 )
 
 sealed interface BoardEffect {
@@ -35,6 +38,8 @@ sealed interface BoardEffect {
     data class Moved(val played: PlayedMove, val byLocalSide: Boolean) : BoardEffect
     data class Invalid(val sq: Square) : BoardEffect
     data class AskPromotion(val from: Square, val to: Square) : BoardEffect
+    /** Escolheu (ou largou, se null) uma peça do bolso. */
+    data class DropPicked(val type: PieceType?) : BoardEffect
     /** A posição mudou sem animação (desfazer, nova partida). */
     data object Reset : BoardEffect
 }
@@ -50,6 +55,7 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     private var selected: Square? = null
     private var hover: Square? = null
     private var pending: Move? = null
+    private var selectedDrop: PieceType? = null
 
     private val _state = MutableStateFlow(build())
     val state: StateFlow<BoardUiState> = _state.asStateFlow()
@@ -63,13 +69,38 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     private fun isOwnPiece(sq: Square): Boolean =
         game.position.pieceAt(sq)?.side == game.position.sideToMove
 
-    private fun movesFrom(sq: Square) = game.position.legalMoves().filter { it.from == sq }
+    private fun movesFrom(sq: Square) = game.position.legalMoves().filter { it.from == sq && it.drop == null }
+
+    private fun dropMoves(t: PieceType) = game.position.legalMoves().filter { it.drop == t }
+
+    /** Toca numa peça do bolso: seleciona (ou solta, se já estava escolhida). */
+    fun pickDrop(type: PieceType) {
+        if (!interactive || pending != null) return
+        if (selectedDrop == type) { selectedDrop = null; refresh(); emit(BoardEffect.DropPicked(null)); return }
+        if (game.position.pocket(game.position.sideToMove, type) == 0) return
+        selected?.let { emit(BoardEffect.Deselect(it)) }
+        selected = null
+        selectedDrop = type
+        refresh()
+        emit(BoardEffect.DropPicked(type))
+    }
 
     fun tap(sq: Square) {
         if (!interactive || pending != null) return
+        selectedDrop?.let { t ->
+            val m = dropMoves(t).firstOrNull { it.to == sq }
+            selectedDrop = null
+            if (m != null) commit(m, byLocal = true) else {
+                refresh(); emit(BoardEffect.DropPicked(null))
+                if (isOwnPiece(sq)) select(sq)
+            }
+            return
+        }
         val sel = selected
         when {
             sel == sq -> deselect()
+            // roque 960: rei "captura" a própria torre
+            sel != null && movesFrom(sel).any { it.to == sq } -> tryMove(sel, sq, invalidOnFail = true)
             isOwnPiece(sq) -> select(sq)
             sel != null -> tryMove(sel, sq, invalidOnFail = true)
         }
@@ -77,6 +108,12 @@ class BoardController(val game: Game, localSides: Set<Side>) {
 
     fun dragStart(sq: Square) {
         if (!interactive || pending != null) return
+        val sel = selected
+        if (sel != null && sel != sq && movesFrom(sel).any { it.to == sq }) {
+            // roque 960: com o rei escolhido, tocar na torre roca
+            tryMove(sel, sq, invalidOnFail = true)
+            return
+        }
         if (isOwnPiece(sq)) {
             if (selected != sq) select(sq)
             hover = sq
@@ -117,13 +154,13 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     }
 
     fun applyExternal(move: Move) {
-        selected = null; hover = null; pending = null
+        selected = null; hover = null; pending = null; selectedDrop = null
         commit(move, byLocal = false)
     }
 
     fun undo() {
         game.undo() ?: return
-        selected = null; hover = null; pending = null
+        selected = null; hover = null; pending = null; selectedDrop = null
         refresh()
         onGameChanged?.invoke()
         emit(BoardEffect.Reset)
@@ -134,6 +171,7 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     }
 
     private fun select(sq: Square) {
+        selectedDrop = null
         selected = sq
         refresh()
         emit(BoardEffect.PickUp(sq))
@@ -148,7 +186,12 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     }
 
     private fun tryMove(from: Square, to: Square, invalidOnFail: Boolean): Boolean {
-        val candidates = movesFrom(from).filter { it.to == to }
+        var candidates = movesFrom(from).filter { it.to == to }
+        if (candidates.isEmpty()) {
+            // 960: tocar na casa final do rei também roca
+            val pos = game.position
+            candidates = movesFrom(from).filter { pos.castleInfo(it)?.kingTo == to && pos.castleInfo(it)?.king != to }
+        }
         if (candidates.isEmpty()) {
             if (invalidOnFail) emit(BoardEffect.Invalid(to))
             return false
@@ -178,8 +221,12 @@ class BoardController(val game: Game, localSides: Set<Side>) {
 
     private fun build(): BoardUiState {
         val pos = game.position
-        val targets = selected?.let { movesFrom(it).map { m -> m.to }.toSet() } ?: emptySet()
-        val captures = targets.filter { pos.pieceAt(it) != null || (it == pos.enPassant && pos.pieceAt(selected!!)?.type == PieceType.PAWN) }.toSet()
+        val us = pos.sideToMove
+        val targets = selectedDrop?.let { t -> dropMoves(t).map { it.to }.toSet() }
+            ?: selected?.let { movesFrom(it).map { m -> m.to }.toSet() } ?: emptySet()
+        val captures = targets.filter {
+            (pos.pieceAt(it) != null && pos.pieceAt(it)?.side != us) || (it == pos.enPassant && pos.pieceAt(selected ?: it)?.type == PieceType.PAWN)
+        }.toSet()
         val last = game.history.lastOrNull()?.move?.let { it.from to it.to }
         return BoardUiState(
             position = pos,
@@ -187,10 +234,11 @@ class BoardController(val game: Game, localSides: Set<Side>) {
             quietTargets = targets - captures,
             captureTargets = captures,
             lastMove = last,
-            checkSquare = if (pos.isInCheck()) pos.kingSquare(pos.sideToMove) else null,
+            checkSquare = if (pos.isInCheck()) pos.kingSquareOrNull(pos.sideToMove) else null,
             hover = hover,
             pendingPromotion = pending,
             interactive = interactive,
+            selectedDrop = selectedDrop,
         )
     }
 }

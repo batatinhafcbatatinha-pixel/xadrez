@@ -108,6 +108,11 @@ def main(out_dir):
     save(out / "som_invalido.wav", mix(bop, offset(modal(200, [(1.0, 1.0, 1.0), (2.0, 0.3, 0.5)], 110, 40, glide=0.85), 110)), 0.6)
     # xeque: sininho curto
     save(out / "som_xeque.wav", mix(modal(1568, BELL, 450, 140), offset(modal(2093, BELL, 380, 110, 0.6), 60)), 0.55)
+    # explosão (atômico): baque grave descendo + chiado longo
+    thump = modal(90, [(1.0, 1.0, 1.0), (1.5, 0.5, 0.6), (2.3, 0.3, 0.4)], 650, 220, glide=0.55)
+    rumble = noise(700, 260, 0.9, 0.08)
+    crack = noise(120, 30, 0.8, 0.9, 0.9)
+    save(out / "som_explosao.wav", mix(thump, rumble, crack), 0.95)
     # combo: escala maior ascendente estilo marimba (Dó5 a Dó6)
     for i, f in enumerate((523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5), start=1):
         save(out / f"som_combo_{i}.wav", modal(f, MARIMBA, 420, 160), 0.7)

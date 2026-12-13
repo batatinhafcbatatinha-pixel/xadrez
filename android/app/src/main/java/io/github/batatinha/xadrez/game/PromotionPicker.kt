@@ -36,7 +36,12 @@ import io.github.batatinha.xadrez.ui.theme.Cores
 
 /** Escolha da peça da promoção: cartões grandes que surgem com "pop". */
 @Composable
-fun PromotionPicker(side: Side, theme: BoardTheme, onChoose: (PieceType?) -> Unit) {
+fun PromotionPicker(
+    side: Side,
+    theme: BoardTheme,
+    options: List<PieceType> = listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT),
+    onChoose: (PieceType?) -> Unit,
+) {
     val pop = remember { Animatable(0.6f) }
     LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 900f)) }
     Box(
@@ -47,7 +52,7 @@ fun PromotionPicker(side: Side, theme: BoardTheme, onChoose: (PieceType?) -> Uni
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.scale(pop.value)) {
             Text("Promover peão", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT).forEach { t ->
+                options.forEach { t ->
                     Box(
                         Modifier.weight(1f).aspectRatio(0.9f)
                             .background(lerp(Cores.Superficie, Color.Black, 0.3f), RoundedCornerShape(18.dp)),

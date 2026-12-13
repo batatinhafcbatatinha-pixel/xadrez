@@ -12,7 +12,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 private class FakeEngine(val lines: List<EngineLine>) : ChessEngine {
-    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?) = lines
+    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?, variant: io.github.batatinha.xadrez.rules.Variant) = lines
     override fun close() {}
 }
 

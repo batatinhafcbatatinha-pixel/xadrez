@@ -46,13 +46,17 @@ value class Square(val index: Int) {
     }
 }
 
-data class Move(val from: Square, val to: Square, val promotion: PieceType? = null) {
-    val uci: String get() = from.name + to.name + (promotion?.fenChar ?: "")
+/** Lance. Num "drop" (crazyhouse), [drop] é a peça colocada e from == to. */
+data class Move(val from: Square, val to: Square, val promotion: PieceType? = null, val drop: PieceType? = null) {
+    val uci: String get() = if (drop != null) "${drop.fenChar.uppercaseChar()}@${to.name}" else from.name + to.name + (promotion?.fenChar ?: "")
 
     override fun toString() = uci
 
     companion object {
+        fun drop(type: PieceType, to: Square) = Move(to, to, drop = type)
+
         fun parseUci(s: String): Move {
+            if (s.length == 4 && s[1] == '@') return drop(PieceType.fromChar(s[0]), Square.parse(s.substring(2, 4)))
             require(s.length == 4 || s.length == 5) { "Lance UCI inválido: $s" }
             return Move(
                 Square.parse(s.substring(0, 2)),

@@ -65,6 +65,9 @@ fun ChessBoard(
     onEffect: (BoardEffect) -> Unit = {},
 ) {
     val state by controller.state.collectAsState()
+    val variant = controller.game.variant
+    val W = variant.files
+    val H = variant.ranks
     val animator = remember(controller) { PieceAnimator(controller.game.position) }
     var visuals by remember(controller) { mutableStateOf(animator.pieces) }
     val anims = remember(controller) { HashMap<Int, PieceAnim>() }
@@ -101,7 +104,7 @@ fun ChessBoard(
 
     fun CoroutineScope.goHome(v: VisualPiece) {
         val a = anim(v)
-        val from = Square.of(a.x.value.toInt().coerceIn(0, 7), a.y.value.toInt().coerceIn(0, 7))
+        val from = Square.of(a.x.value.toInt().coerceIn(0, W - 1), a.y.value.toInt().coerceIn(0, H - 1))
         val ms = BoardFeel.travelMs(from, v.square)
         launch { a.x.animateTo(v.square.file.toFloat(), tween(ms, easing = FastOutSlowInEasing)) }
         launch { a.y.animateTo(v.square.rank.toFloat(), tween(ms, easing = FastOutSlowInEasing)) }
@@ -134,17 +137,31 @@ fun ChessBoard(
                     // estado visual atualizado já, em ordem; só a animação é lançada
                     val pm = e.played
                     val captured = pm.capturedSquare?.let { visualAt(it) }
+                    val blown = pm.exploded.mapNotNull { visualAt(it.first) }
+                    val oldMover = if (pm.isDrop) null else visualAt(pm.move.from)
                     val change = animator.apply(pm)
-                    val mover = animator.pieces.first { it.id == change.moverId }
+                    val mover = animator.pieces.firstOrNull { it.id == change.moverId }
+                        ?: oldMover!!.copy(square = pm.landing, piece = pm.moved)
                     val wasDragged = draggingId == mover.id
                     draggingId = null
-                    // a vítima continua desenhada até o impacto
-                    visuals = animator.pieces + listOfNotNull(captured)
+                    // vítimas (e o capturador, no atômico) continuam desenhadas até o impacto
+                    val lingering = listOfNotNull(captured) + blown + (if (pm.moverExplodes) listOf(mover) else emptyList())
+                    visuals = animator.pieces + lingering
+                    if (pm.isDrop) {
+                        val a = anim(mover)
+                        scope.launch {
+                            a.scale.snapTo(0.2f)
+                            a.scale.animateTo(BoardFeel.SELECT_OVERSHOOT, tween(BoardFeel.SELECT_MS, easing = FastOutSlowInEasing))
+                            a.scale.animateTo(BoardFeel.SETTLE_SQUASH, tween(BoardFeel.SETTLE_MS / 2, easing = LinearEasing))
+                            a.scale.animateTo(1f, tween(BoardFeel.SETTLE_MS / 2, easing = FastOutSlowInEasing))
+                        }
+                        return@collect
+                    }
                     scope.launch {
                     finishAll(except = mover.id)
                     val a = anim(mover)
-                    val dragFrom = Square.of(a.x.value.roundToInt().coerceIn(0, 7), a.y.value.roundToInt().coerceIn(0, 7))
-                    val ms = BoardFeel.travelMs(if (wasDragged) dragFrom else pm.move.from, pm.move.to)
+                    val dragFrom = Square.of(a.x.value.roundToInt().coerceIn(0, W - 1), a.y.value.roundToInt().coerceIn(0, H - 1))
+                    val ms = BoardFeel.travelMs(if (wasDragged) dragFrom else pm.move.from, pm.landing)
                     val lift = launch { if (a.scale.value < BoardFeel.SELECT_SCALE) a.scale.animateTo(BoardFeel.SELECT_SCALE, tween(BoardFeel.SELECT_MS)) }
                     change.rookId?.let { rid ->
                         val ra = anims[rid]
@@ -155,22 +172,31 @@ fun ChessBoard(
                         }
                     }
                     val travel = launch {
-                        launch { a.x.animateTo(pm.move.to.file.toFloat(), tween(ms, easing = FastOutSlowInEasing)) }
-                        a.y.animateTo(pm.move.to.rank.toFloat(), tween(ms, easing = FastOutSlowInEasing))
+                        launch { a.x.animateTo(pm.landing.file.toFloat(), tween(ms, easing = FastOutSlowInEasing)) }
+                        a.y.animateTo(pm.landing.rank.toFloat(), tween(ms, easing = FastOutSlowInEasing))
                     }
                     try {
                         travel.join()
                     } finally {
                         visuals = animator.pieces
-                        captured?.let {
-                            anims.remove(it.id)
+                        lingering.forEach { anims.remove(it.id) }
+                        if (pm.moverExplodes) {
+                            effectsState?.explode(pm.move.to, pm.exploded.map { it.first } + listOfNotNull(pm.capturedSquare))
+                        } else captured?.let {
                             effectsState?.capture(pm.capturedSquare!!, it.piece, pm.moved.side)
                         }
                     }
                     lift.cancel()
+                    if (pm.moverExplodes) return@launch
                     a.scale.animateTo(BoardFeel.SETTLE_SQUASH, tween(BoardFeel.SETTLE_MS / 2, easing = LinearEasing))
                     a.scale.animateTo(1f, tween(BoardFeel.SETTLE_MS / 2, easing = FastOutSlowInEasing))
                     }
+                }
+
+                is BoardEffect.DropPicked -> scope.launch {
+                    finishAll()
+                    visuals.forEach { lower(it) }
+                    if (e.type != null) { dotsAlpha.snapTo(0f); dotsAlpha.animateTo(1f, tween(BoardFeel.DOT_IN_MS)) }
                 }
 
                 is BoardEffect.Invalid -> scope.launch {
@@ -200,12 +226,12 @@ fun ChessBoard(
     fun squareAt(p: Offset): Square? {
         val col = (p.x / squarePx).toInt()
         val row = (p.y / squarePx).toInt()
-        if (p.x < 0 || p.y < 0 || col !in 0..7 || row !in 0..7) return null
-        return if (currentFlipped) Square.of(7 - col, row) else Square.of(col, 7 - row)
+        if (p.x < 0 || p.y < 0 || col !in 0 until W || row !in 0 until H) return null
+        return if (currentFlipped) Square.of(W - 1 - col, row) else Square.of(col, H - 1 - row)
     }
 
     Box(
-        modifier.fillMaxWidth().aspectRatio(1f)
+        modifier.fillMaxWidth().aspectRatio(W.toFloat() / H)
             .graphicsLayer { translationX = (effectsState?.shake ?: 0f) * squarePx }
             .clip(RoundedCornerShape(14.dp)),
     ) {
@@ -238,8 +264,8 @@ fun ChessBoard(
                                 val colF = ch.position.x / squarePx - 0.5f
                                 val rowF = (ch.position.y - liftPx) / squarePx - 0.5f
                                 val a = anim(v)
-                                scope.launch { a.x.snapTo(if (currentFlipped) 7 - colF else colF) }
-                                scope.launch { a.y.snapTo(if (currentFlipped) rowF else 7 - rowF) }
+                                scope.launch { a.x.snapTo(if (currentFlipped) W - 1 - colF else colF) }
+                                scope.launch { a.y.snapTo(if (currentFlipped) rowF else H - 1 - rowF) }
                             }
                             controller.dragOver(squareAt(ch.position))
                         }
@@ -259,18 +285,25 @@ fun ChessBoard(
                 }
             },
         ) {
-            squarePx = size.width / 8
+            squarePx = size.width / W
             val sq = squarePx
             fun topLeft(s: Square): Offset {
-                val col = if (flipped) 7 - s.file else s.file
-                val row = if (flipped) s.rank else 7 - s.rank
+                val col = if (flipped) W - 1 - s.file else s.file
+                val row = if (flipped) s.rank else H - 1 - s.rank
                 return Offset(col * sq, row * sq)
             }
             fun center(s: Square) = topLeft(s) + Offset(sq / 2, sq / 2)
 
-            for (i in 0..63) {
-                val s = Square(i)
+            for (s in controller.game.position.squares) {
                 drawRect(if ((s.file + s.rank) % 2 == 0) theme.dark else theme.light, topLeft(s), Size(sq, sq))
+            }
+            if (variant.hill) {
+                // a colina: as 4 casas centrais com um brilho dourado
+                for (name in listOf("d4", "e4", "d5", "e5")) {
+                    val hs = Square.parse(name)
+                    drawRect(androidx.compose.ui.graphics.Color(0x33FFC800), topLeft(hs), Size(sq, sq))
+                    drawRect(androidx.compose.ui.graphics.Color(0x99FFC800), topLeft(hs) + Offset(sq * 0.06f, sq * 0.06f), Size(sq * 0.88f, sq * 0.88f), style = Stroke(sq * 0.03f))
+                }
             }
             state.lastMove?.let { (a, b) ->
                 drawRect(theme.lastMove, topLeft(a), Size(sq, sq))
@@ -295,8 +328,8 @@ fun ChessBoard(
             val ordered = visuals.sortedBy { if (it.id == draggingId) 3f else anim(it).scale.value }
             for (v in ordered) {
                 val a = anim(v)
-                val fx = if (flipped) 7 - a.x.value else a.x.value
-                val fy = if (flipped) a.y.value else 7 - a.y.value
+                val fx = if (flipped) W - 1 - a.x.value else a.x.value
+                val fy = if (flipped) a.y.value else H - 1 - a.y.value
                 val lift = ((a.scale.value - 1f) / (BoardFeel.SELECT_SCALE - 1f)).coerceIn(0f, 1f)
                 val shake = a.shake.value
                 val sx = if (shake > 0f) sin(shake * 6 * PI).toFloat() * shakePx * (1 - shake) else 0f
@@ -318,6 +351,6 @@ fun ChessBoard(
                 }
             }
         }
-        effectsState?.let { EffectsLayer(it, theme, flipped) }
+        effectsState?.let { EffectsLayer(it, theme, flipped, W, H) }
     }
 }

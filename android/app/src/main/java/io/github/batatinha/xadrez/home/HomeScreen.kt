@@ -87,6 +87,7 @@ fun HomeScreen(
     onPuzzles: () -> Unit,
     onLocal: () -> Unit,
     onThemes: () -> Unit,
+    onCrazy: () -> Unit = {},
 ) {
     val unlocked by prefs.unlocked.collectAsState()
     val beaten by prefs.beaten.collectAsState()
@@ -152,7 +153,7 @@ fun HomeScreen(
             Divider()
             ModeRow("Temas", theme.name, Cores.Roxo, PieceType.BISHOP, onThemes)
             Divider()
-            ModeRow("Modos malucos", "Em breve", Cores.TextoSuave, PieceType.QUEEN, {}, enabled = false)
+            ModeRow("Modos malucos", "Chess960, crazyhouse, atômico e mais", Cores.Vermelho, PieceType.QUEEN, onCrazy)
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -177,7 +178,7 @@ private fun Divider() {
 }
 
 @Composable
-private fun BotCard(bot: Bot, locked: Boolean, beaten: Boolean, active: Boolean) {
+internal fun BotCard(bot: Bot, locked: Boolean, beaten: Boolean, active: Boolean) {
     var mood by remember { mutableStateOf(Mood.NEUTRAL) }
     var line by remember { mutableStateOf<String?>(null) }
     val haptics = LocalHapticFeedback.current

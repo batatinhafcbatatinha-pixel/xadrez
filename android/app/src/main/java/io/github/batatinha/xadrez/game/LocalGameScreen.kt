@@ -32,6 +32,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.batatinha.xadrez.audio.BoardFeedback
 import io.github.batatinha.xadrez.board.BoardEffect
 import io.github.batatinha.xadrez.board.BoardTheme
+import io.github.batatinha.xadrez.rules.Variant
+import io.github.batatinha.xadrez.rules.Variants
+import io.github.batatinha.xadrez.variants.ChecksIndicator
+import io.github.batatinha.xadrez.variants.Pocket
 import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.board.ChessBoard
 import io.github.batatinha.xadrez.board.EffectsLayerState
@@ -45,7 +49,9 @@ fun LocalGameScreen(
     vm: LocalGameViewModel = viewModel(),
     theme: BoardTheme = BoardThemes.NOITE,
     onExit: (() -> Unit)? = null,
+    variant: Variant = Variants.STANDARD,
 ) {
+    remember(variant) { vm.ensureVariant(variant); 0 }
     if (onExit != null) androidx.activity.compose.BackHandler { onExit() }
     val controller by vm.controllerFlow.collectAsState()
     val rotate by vm.rotateBlack.collectAsState()
@@ -76,17 +82,25 @@ fun LocalGameScreen(
                             drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
                         }
                     }
-                    Text("2 Jogadores", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.padding(4.dp))
+                    Text(if (variant == Variants.STANDARD) "2 Jogadores" else variant.name, style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.padding(4.dp))
                 }
                 Spacer(Modifier.weight(1f))
                 PlayerStrip(
                     "Pretas", turn == Side.BLACK && outcome == null, -balance,
                     Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
                 )
+                val v = game.variant
+                if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.BLACK), v.checksToWin, Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f })
+                if (v.drops) Pocket(
+                    state.position, Side.BLACK, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.BLACK,
+                    Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
+                )
                 ChessBoard(
                     controller, theme, flipped = false, rotateBlackPieces = rotate, effectsState = effects,
                     onEffect = { e -> feedback.onEffect(e) },
                 )
+                if (v.drops) Pocket(state.position, Side.WHITE, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.WHITE)
+                if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.WHITE), v.checksToWin)
                 PlayerStrip("Brancas", turn == Side.WHITE && outcome == null, balance)
                 Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -102,7 +116,7 @@ fun LocalGameScreen(
             }
 
             state.pendingPromotion?.let {
-                PromotionPicker(turn, theme) { t -> controller.choosePromotion(t) }
+                PromotionPicker(turn, theme, game.variant.promotions) { t -> controller.choosePromotion(t) }
             }
             if (outcome != null && !dismissed) {
                 GameOverSheet(outcome, onPlayAgain = { vm.newGame(); controller.refresh() }, onViewBoard = { dismissed = true })

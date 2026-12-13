@@ -48,6 +48,11 @@ internal class MarkFx(at: Square, start: Float, val kind: MarkKind) : Fx(at, sta
 
 internal class EpicFx(at: Square, start: Float, val confetti: List<Chip>) : Fx(at, start, BoardFeel.EPIC_MS)
 
+/** Explosão atômica: bola de fogo no centro e clarões nas casas vizinhas que explodiram. */
+internal class ExplosionFx(at: Square, start: Float, val blasts: List<Square>, val debris: List<Chip>) : Fx(at, start, 900)
+
+private val FOGO = listOf(Color(0xFFFFE14D), Color(0xFFFF9600), Color(0xFFFF4B4B), Color(0xFFFFF4C2))
+
 /** Efeitos por cima do tabuleiro: lascas, anel, número flutuante e o momento épico. */
 class EffectsLayerState(private val rng: Random = Random.Default) {
     /** Lado do jogador; null = verde para quem capturou (2 jogadores no mesmo aparelho). */
@@ -91,6 +96,22 @@ class EffectsLayerState(private val rng: Random = Random.Default) {
         items += EpicFx(at, now, confetti)
     }
 
+    /** Explosão do atômico centrada em [at]; [blasts] são as outras casas que explodiram. */
+    fun explode(at: Square, blasts: List<Square>) {
+        val debris = List(36) {
+            Chip(
+                angle = (rng.nextFloat() * 2 * PI).toFloat(),
+                speed = 2f + rng.nextFloat() * 4f,
+                spin = (rng.nextFloat() - 0.5f) * 1200f,
+                size = 0.06f + rng.nextFloat() * 0.09f,
+                color = FOGO[rng.nextInt(FOGO.size)],
+                square = rng.nextBoolean(),
+            )
+        }
+        now = nowMs()
+        items += ExplosionFx(at, now, blasts, debris)
+    }
+
     /** Selo de certo/errado no canto da casa, ou anel azul pulsando de dica. */
     fun mark(at: Square, kind: MarkKind) {
         now = nowMs()
@@ -101,9 +122,10 @@ class EffectsLayerState(private val rng: Random = Random.Default) {
     /** Deslocamento horizontal da tela no momento épico, em casas. */
     val shake: Float
         get() {
-            val e = items.filterIsInstance<EpicFx>().lastOrNull() ?: return 0f
+            val e = items.lastOrNull { it is EpicFx || it is ExplosionFx } ?: return 0f
             val t = ((now - e.startMs) / e.durationMs).coerceIn(0f, 1f)
-            return sin(t * 38f) * 0.12f * (1 - t) * (1 - t)
+            val amp = if (e is ExplosionFx) 0.2f else 0.12f
+            return sin(t * 38f) * amp * (1 - t) * (1 - t)
         }
 
     internal fun tick(frameMs: Float) {
@@ -113,17 +135,17 @@ class EffectsLayerState(private val rng: Random = Random.Default) {
 }
 
 @Composable
-fun EffectsLayer(state: EffectsLayerState, theme: BoardTheme, flipped: Boolean) {
+fun EffectsLayer(state: EffectsLayerState, theme: BoardTheme, flipped: Boolean, files: Int = 8, ranks: Int = 8) {
     val measurer = rememberTextMeasurer()
     val active = state.items.isNotEmpty()
     LaunchedEffect(active) {
         while (active) withFrameNanos { state.tick(it / 1_000_000f) }
     }
     Canvas(Modifier.fillMaxSize()) {
-        val sq = size.width / 8
+        val sq = size.width / files
         fun center(s: Square): Offset {
-            val col = if (flipped) 7 - s.file else s.file
-            val row = if (flipped) s.rank else 7 - s.rank
+            val col = if (flipped) files - 1 - s.file else s.file
+            val row = if (flipped) s.rank else ranks - 1 - s.rank
             return Offset((col + 0.5f) * sq, (row + 0.5f) * sq)
         }
         for (fx in state.items) {
@@ -192,6 +214,40 @@ fun EffectsLayer(state: EffectsLayerState, theme: BoardTheme, flipped: Boolean) 
                             val k = r * 0.4f
                             drawLine(Color.White, bc + Offset(-k, -k), bc + Offset(k, k), r * 0.28f, androidx.compose.ui.graphics.StrokeCap.Round, alpha = fade)
                             drawLine(Color.White, bc + Offset(k, -k), bc + Offset(-k, k), r * 0.28f, androidx.compose.ui.graphics.StrokeCap.Round, alpha = fade)
+                        }
+                    }
+                }
+
+                is ExplosionFx -> {
+                    val t = (elapsed / fx.durationMs).coerceIn(0f, 1f)
+                    // clarão em cada casa que explodiu
+                    for (b in fx.blasts) {
+                        val bt = ((elapsed - 40f) / 380f).coerceIn(0f, 1f)
+                        if (bt in 0.001f..0.999f) {
+                            drawCircle(FOGO[1], sq * (0.2f + 0.45f * bt), center(b), alpha = 1 - bt)
+                            drawCircle(FOGO[0], sq * (0.1f + 0.25f * bt), center(b), alpha = 1 - bt)
+                        }
+                    }
+                    // bola de fogo crescendo e esmaecendo
+                    val ft = (elapsed / 520f).coerceIn(0f, 1f)
+                    if (ft < 1f) {
+                        val r = sq * (0.3f + 1.4f * (1 - (1 - ft) * (1 - ft)))
+                        drawCircle(FOGO[2], r, c, alpha = (1 - ft) * 0.55f)
+                        drawCircle(FOGO[1], r * 0.72f, c, alpha = (1 - ft) * 0.8f)
+                        drawCircle(FOGO[3], r * 0.38f, c, alpha = (1 - ft))
+                    }
+                    // onda de choque
+                    drawCircle(Color.White, sq * (0.4f + 2.6f * t), c, alpha = (1 - t) * 0.5f, style = Stroke(sq * 0.06f * (1 - t) + 1f))
+                    // fumaça
+                    val st = ((elapsed - 200f) / 700f).coerceIn(0f, 1f)
+                    if (st > 0f) drawCircle(Color(0xFF3A3A3A), sq * (0.5f + 0.9f * st), c - Offset(0f, sq * 0.6f * st), alpha = 0.35f * (1 - st))
+                    // estilhaços
+                    for (ch in fx.debris) {
+                        val tt = t * 0.5f
+                        val p = c + Offset(cos(ch.angle) * ch.speed * tt * sq, sin(ch.angle) * ch.speed * tt * sq + 4f * tt * tt * sq)
+                        val s = ch.size * sq * (1 - t * 0.6f)
+                        rotate(ch.spin * t, p) {
+                            drawRect(ch.color, p - Offset(s / 2, s / 2), Size(s, s), alpha = 1 - t)
                         }
                     }
                 }

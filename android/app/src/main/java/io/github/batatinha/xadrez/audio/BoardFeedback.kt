@@ -15,7 +15,7 @@ class BoardFeedback(context: Context) {
     fun onEffect(e: BoardEffect) {
         val cues = e.cues()
         if (cues.isEmpty()) return
-        val delay = if (e is BoardEffect.Moved) BoardFeel.travelMs(e.played.move.from, e.played.move.to).toLong() else 0L
+        val delay = if (e is BoardEffect.Moved && !e.played.isDrop) BoardFeel.travelMs(e.played.move.from, e.played.landing).toLong() else 0L
         val run = Runnable {
             cues.forEach { c ->
                 sounds.play(c.sound)

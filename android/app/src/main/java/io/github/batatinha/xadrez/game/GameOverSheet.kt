@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import io.github.batatinha.xadrez.rules.Outcome
 import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.rules.winner
 import io.github.batatinha.xadrez.ui.components.ChunkyButton
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlin.random.Random
@@ -41,14 +42,10 @@ fun Outcome.title(): String = when (this) {
     Outcome.Insufficient -> "Empate: material insuficiente"
     is Outcome.Resign -> "Desistência"
     is Outcome.Timeout -> "Tempo esgotado!"
+    is Outcome.VariantWin -> reason.replaceFirstChar { it.uppercase() } + "!"
 }
 
-fun Outcome.winner(): Side? = when (this) {
-    is Outcome.Checkmate -> winner
-    is Outcome.Resign -> winner
-    is Outcome.Timeout -> winner
-    else -> null
-}
+fun Outcome.winner(): Side? = winner
 
 private fun Side.nome() = if (this == Side.WHITE) "Brancas" else "Pretas"
 

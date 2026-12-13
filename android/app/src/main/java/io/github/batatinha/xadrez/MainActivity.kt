@@ -38,6 +38,9 @@ import io.github.batatinha.xadrez.match.TimeControl
 import io.github.batatinha.xadrez.puzzles.PuzzleScreen
 import io.github.batatinha.xadrez.puzzles.PuzzleViewModel
 import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.rules.Variants
+import io.github.batatinha.xadrez.variants.CrazyModesScreen
+import io.github.batatinha.xadrez.variants.VariantSetupScreen
 import io.github.batatinha.xadrez.themes.ThemesScreen
 import io.github.batatinha.xadrez.ui.theme.Cores
 import io.github.batatinha.xadrez.ui.theme.XadrezTheme
@@ -46,25 +49,34 @@ import io.github.batatinha.xadrez.ui.theme.XadrezTheme
 sealed interface Screen {
     data object Home : Screen
     data object Puzzles : Screen
-    data object Local : Screen
+    data class Local(val variant: String = Variants.STANDARD.id) : Screen
     data object Themes : Screen
-    data class Match(val botId: String, val side: Side, val time: String, val serial: Int) : Screen
+    data object Crazy : Screen
+    data class VariantSetup(val variant: String) : Screen
+    data class Match(val botId: String, val side: Side, val time: String, val serial: Int, val variant: String = Variants.STANDARD.id) : Screen
 
     fun encode(): String = when (this) {
         Home -> "home"
         Puzzles -> "puzzles"
-        Local -> "local"
+        is Local -> "local:$variant"
         Themes -> "temas"
-        is Match -> "partida:$botId:${side.name}:$time:$serial"
+        Crazy -> "malucos"
+        is VariantSetup -> "variante:$variant"
+        is Match -> "partida:$botId:${side.name}:$time:$serial:$variant"
     }
 
     companion object {
-        fun decode(s: String): Screen = when {
-            s == "puzzles" -> Puzzles
-            s == "local" -> Local
-            s == "temas" -> Themes
-            s.startsWith("partida:") -> s.split(':').let { Match(it[1], Side.valueOf(it[2]), it[3], it[4].toInt()) }
-            else -> Home
+        fun decode(s: String): Screen {
+            val p = s.split(':')
+            return when (p[0]) {
+                "puzzles" -> Puzzles
+                "local" -> Local(p.getOrNull(1) ?: Variants.STANDARD.id)
+                "temas" -> Themes
+                "malucos" -> Crazy
+                "variante" -> VariantSetup(p[1])
+                "partida" -> Match(p[1], Side.valueOf(p[2]), p[3], p[4].toInt(), p.getOrNull(5) ?: Variants.STANDARD.id)
+                else -> Home
+            }
         }
     }
 }
@@ -118,22 +130,37 @@ private fun App(app: XadrezApp) {
                     prefs = app.prefs, theme = theme,
                     onPlay = { bot, side, time -> go(Screen.Match(bot.id, side, time.encode(), 0)) },
                     onPuzzles = { go(Screen.Puzzles) },
-                    onLocal = { go(Screen.Local) },
+                    onLocal = { go(Screen.Local()) },
                     onThemes = { go(Screen.Themes) },
+                    onCrazy = { go(Screen.Crazy) },
                 )
                 Screen.Puzzles -> {
                     val vm: PuzzleViewModel = viewModel(rememberScreenOwner("puzzles"), factory = remember { factory { PuzzleViewModel(app.puzzles, app.prefs) } })
                     PuzzleScreen(vm, theme, onExit = home)
                 }
-                Screen.Local -> LocalGameScreen(theme = theme, onExit = home)
+                is Screen.Local -> {
+                    val v = Variants.byId(s.variant)
+                    LocalGameScreen(theme = theme, variant = v, onExit = if (v == Variants.STANDARD) home else ({ go(Screen.VariantSetup(v.id)) }))
+                }
+                Screen.Crazy -> CrazyModesScreen(theme, onPick = { go(Screen.VariantSetup(it.id)) }, onBack = home)
+                is Screen.VariantSetup -> {
+                    val v = Variants.byId(s.variant)
+                    VariantSetupScreen(
+                        v, app.prefs, theme,
+                        onPlay = { bot, side, time -> go(Screen.Match(bot.id, side, time.encode(), 0, v.id)) },
+                        onDuel = { go(Screen.Local(v.id)) },
+                        onBack = { go(Screen.Crazy) },
+                    )
+                }
                 Screen.Themes -> ThemesScreen(app.prefs, onBack = home)
                 is Screen.Match -> {
                     val bot = Bots.byId(s.botId)
                     val vm: MatchViewModel = viewModel(
                         rememberScreenOwner(s.encode()),
-                        factory = remember(s) { factory { MatchViewModel(bot, s.side, TimeControl.decode(s.time), app.engine, app.prefs) } },
+                        factory = remember(s) { factory { MatchViewModel(bot, s.side, TimeControl.decode(s.time), app.engine, app.prefs, Variants.byId(s.variant)) } },
                     )
-                    MatchScreen(vm, theme, onExit = home, onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) })
+                    val exit = if (s.variant == Variants.STANDARD.id) home else ({ go(Screen.VariantSetup(s.variant)) })
+                    MatchScreen(vm, theme, onExit = exit, onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) })
                 }
             }
         }

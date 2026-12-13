@@ -60,6 +60,10 @@ import io.github.batatinha.xadrez.game.MaterialPill
 import io.github.batatinha.xadrez.game.PromotionPicker
 import io.github.batatinha.xadrez.rules.Outcome
 import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.rules.Variants
+import io.github.batatinha.xadrez.variants.ChecksIndicator
+import io.github.batatinha.xadrez.variants.Pocket
+import io.github.batatinha.xadrez.rules.winner
 import io.github.batatinha.xadrez.ui.components.ChunkyButton
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.delay
@@ -97,6 +101,10 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 CloseButton(onExit)
                 Spacer(Modifier.width(12.dp))
                 PointsBar(mine)
+                if (vm.variant != Variants.STANDARD) {
+                    Spacer(Modifier.weight(1f))
+                    Text(vm.variant.name, style = MaterialTheme.typography.titleMedium, color = Cores.Amarelo)
+                }
             }
             Spacer(Modifier.weight(0.4f))
             // bot
@@ -113,17 +121,21 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 MaterialPill((-mine).coerceAtLeast(0))
                 Spacer(Modifier.width(8.dp))
                 if (thinking) ThinkingDots()
+                if (vm.variant.checksToWin > 0) ChecksIndicator(state.position.checksBy(vm.botSide), vm.variant.checksToWin)
                 Spacer(Modifier.weight(1f))
                 if (!vm.time.unlimited) ClockPill(clocks.of(vm.botSide), active = turn == vm.botSide && result == null)
             }
+            if (vm.variant.drops) Pocket(state.position, vm.botSide, vm.controller, theme, null, canUse = false)
             ChessBoard(
                 vm.controller, theme, flipped = vm.playerSide == Side.BLACK, effectsState = effects,
                 onEffect = { feedback.onEffect(it) },
             )
+            if (vm.variant.drops) Pocket(state.position, vm.playerSide, vm.controller, theme, state.selectedDrop, canUse = state.interactive)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Você", style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
                 Spacer(Modifier.width(10.dp))
                 MaterialPill(mine.coerceAtLeast(0))
+                if (vm.variant.checksToWin > 0) { Spacer(Modifier.width(10.dp)); ChecksIndicator(state.position.checksBy(vm.playerSide), vm.variant.checksToWin) }
                 Spacer(Modifier.weight(1f))
                 if (!vm.time.unlimited) ClockPill(clocks.of(vm.playerSide), active = turn == vm.playerSide && result == null)
             }
@@ -142,7 +154,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
             }
         }
 
-        state.pendingPromotion?.let { PromotionPicker(turn, theme) { t -> vm.controller.choosePromotion(t) } }
+        state.pendingPromotion?.let { PromotionPicker(turn, theme, vm.variant.promotions) { t -> vm.controller.choosePromotion(t) } }
         val r = result
         if (r != null && showResult) {
             MatchResultSheet(vm, r, mood, speech.text, onRematch = onRematch, onHome = onExit, onViewBoard = { showResult = false })
@@ -227,12 +239,7 @@ private fun MatchResultSheet(
     vm: MatchViewModel, outcome: Outcome, mood: Mood, line: String,
     onRematch: () -> Unit, onHome: () -> Unit, onViewBoard: () -> Unit,
 ) {
-    val winner = when (outcome) {
-        is Outcome.Checkmate -> outcome.winner
-        is Outcome.Resign -> outcome.winner
-        is Outcome.Timeout -> outcome.winner
-        else -> null
-    }
+    val winner = outcome.winner
     val won = winner == vm.playerSide
     val title = when {
         won -> "Vitória!"
@@ -247,6 +254,7 @@ private fun MatchResultSheet(
         Outcome.Threefold -> "por repetição"
         Outcome.FiftyMoves -> "pela regra dos 50 lances"
         Outcome.Insufficient -> "material insuficiente"
+        is Outcome.VariantWin -> outcome.reason
     }
     val slide = remember { Animatable(1f) }
     val confetti = remember { Animatable(0f) }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import io.github.batatinha.xadrez.board.BoardController
 import io.github.batatinha.xadrez.rules.Game
 import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.rules.Variant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +24,14 @@ class LocalGameViewModel(private val saved: SavedStateHandle) : ViewModel() {
     }
 
     fun newGame() {
-        _controller.value = create(Game())
+        _controller.value = create(Game.of(controller.game.variant))
+        saved[KEY_GAME] = controller.game.toSaved()
+    }
+
+    /** Garante que a partida salva é da variante pedida; senão começa uma nova. */
+    fun ensureVariant(v: Variant) {
+        if (controller.game.variant == v) return
+        _controller.value = create(Game.of(v))
         saved[KEY_GAME] = controller.game.toSaved()
     }
 
