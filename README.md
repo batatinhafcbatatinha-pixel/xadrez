@@ -1,0 +1,43 @@
+# Xadrez
+
+App de xadrez para Android feito para ser **gostoso de jogar**: peças que pulam, deslizam e caem com som e vibração, capturas com efeito, tudo rápido e responsivo.
+
+A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e código são todos originais; nada foi copiado do app deles.
+
+<p>
+  <img src="docs/screenshots/inicio.png" width="200">
+  <img src="docs/screenshots/partida.png" width="200">
+  <img src="docs/screenshots/puzzle.png" width="200">
+  <img src="docs/screenshots/temas.png" width="200">
+</p>
+
+## O que tem
+
+- **Bots com personalidade**: 6 adversários do nível 400 ao 2000, cada um com rosto, humor e falas próprias. Vencer um libera o próximo.
+- **Puzzles**: ~3.700 problemas do banco do Lichess, com combo, dica e rating.
+- **Duelo**: dois jogadores no mesmo celular.
+- **Relógio**: 5, 10, 15, 30 min, 1 hora ou sem limite.
+- **Temas**: Noite, Floresta, Doce, Madeira e Neon.
+
+Tudo roda offline: o motor é o [Stockfish](https://stockfishchess.org/) rodando no próprio aparelho.
+
+## Como compilar
+
+Requer Android SDK, NDK e JDK 17. Só arm64.
+
+```sh
+bash tools/build_stockfish.sh      # baixa e compila o Stockfish para Android (uma vez)
+cd android && ./gradlew assembleDebug
+```
+
+Kotlin + Jetpack Compose. O tabuleiro, as regras e as animações são código próprio; o Stockfish entra como executável separado.
+
+## Créditos
+
+- [Stockfish](https://github.com/official-stockfish/Stockfish) (GPL-3.0)
+- Puzzles do [banco de dados do Lichess](https://database.lichess.org/) (CC0)
+- Fonte [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License)
+
+## Licença
+
+GPL-3.0.
