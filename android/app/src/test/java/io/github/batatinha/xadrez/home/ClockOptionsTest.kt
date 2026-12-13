@@ -9,7 +9,7 @@ class ClockOptionsTest {
     @Test
     fun `tem bullet, blitz, partidas longas e sem limite`() {
         val cats = TimeControl.OPTIONS.map { it.category }.toSet()
-        assertTrue(cats.containsAll(setOf("bullet", "blitz", "rápida", "clássica", "sem limite")))
+        assertTrue(cats.containsAll(setOf("bullet", "blitz", "rápida", "clássica", "livre")))
         assertEquals("1h", TimeControl(60).label)
         assertEquals("∞", TimeControl(0).label)
         assertEquals("3+2", TimeControl(3, 2).label)

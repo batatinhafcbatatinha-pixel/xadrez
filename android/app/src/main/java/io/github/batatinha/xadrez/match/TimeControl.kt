@@ -15,7 +15,7 @@ data class TimeControl(val minutes: Int, val incrementSec: Int = 0) {
 
     /** Categoria pelo tempo estimado de uma partida de 40 lances. */
     val category: String get() {
-        if (unlimited) return "sem limite"
+        if (unlimited) return "livre"
         val est = minutes * 60 + 40 * incrementSec
         return when {
             est < 180 -> "bullet"
