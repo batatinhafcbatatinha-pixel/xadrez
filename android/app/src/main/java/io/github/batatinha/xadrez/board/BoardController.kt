@@ -85,12 +85,18 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     }
 
     fun dragOver(sq: Square?) {
-        if (selected == null || hover == sq) return
+        if (!interactive || selected == null || hover == sq) return
         hover = sq
         refresh()
     }
 
     fun drop(sq: Square?) {
+        if (!interactive || pending != null) {
+            val sel = selected
+            selected = null; hover = null; refresh()
+            if (sel != null) emit(BoardEffect.Deselect(sel))
+            return
+        }
         val sel = selected ?: return
         hover = null
         when (sq) {

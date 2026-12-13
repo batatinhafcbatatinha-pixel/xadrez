@@ -40,11 +40,13 @@ fun Outcome.title(): String = when (this) {
     Outcome.FiftyMoves -> "Empate (50 lances)"
     Outcome.Insufficient -> "Empate: material insuficiente"
     is Outcome.Resign -> "Desistência"
+    is Outcome.Timeout -> "Tempo esgotado!"
 }
 
 fun Outcome.winner(): Side? = when (this) {
     is Outcome.Checkmate -> winner
     is Outcome.Resign -> winner
+    is Outcome.Timeout -> winner
     else -> null
 }
 

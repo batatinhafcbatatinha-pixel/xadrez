@@ -7,6 +7,7 @@ sealed interface Outcome {
     data object FiftyMoves : Outcome
     data object Insufficient : Outcome
     data class Resign(val winner: Side) : Outcome
+    data class Timeout(val winner: Side) : Outcome
 }
 
 data class PlayedMove(
@@ -23,7 +24,7 @@ data class PlayedMove(
 class Game(val start: Position = Position.START) {
     private val positions = mutableListOf(start)
     private val played = mutableListOf<PlayedMove>()
-    private var resigned: Outcome.Resign? = null
+    private var resigned: Outcome? = null
 
     val position: Position get() = positions.last()
     val history: List<PlayedMove> get() = played
@@ -65,6 +66,13 @@ class Game(val start: Position = Position.START) {
     fun resign(side: Side) {
         if (outcome != null) return
         resigned = Outcome.Resign(side.other)
+        outcome = resigned
+    }
+
+    /** O relógio de [side] zerou. */
+    fun timeout(side: Side) {
+        if (outcome != null) return
+        resigned = Outcome.Timeout(side.other)
         outcome = resigned
     }
 

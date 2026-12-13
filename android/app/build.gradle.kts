@@ -34,6 +34,10 @@ android {
         compose = true
         buildConfig = false
     }
+    packaging {
+        // O Stockfish roda como executável: precisa ser extraído para nativeLibraryDir.
+        jniLibs.useLegacyPackaging = true
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }

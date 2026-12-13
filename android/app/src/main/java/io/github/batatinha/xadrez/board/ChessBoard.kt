@@ -43,6 +43,7 @@ import io.github.batatinha.xadrez.rules.Square
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Estado animado de uma peça visível. Coordenadas em unidades de casa (file, rank). */
@@ -123,22 +124,27 @@ fun ChessBoard(
                 }
 
                 is BoardEffect.Deselect -> scope.launch {
+                    draggingId = null
                     val v = visualAt(e.sq) ?: return@launch
                     lower(v)
                     goHome(v)
                 }
 
-                is BoardEffect.Moved -> scope.launch {
+                is BoardEffect.Moved -> {
+                    // estado visual atualizado já, em ordem; só a animação é lançada
                     val pm = e.played
-                    finishAll(except = visualAt(pm.move.from)?.id)
                     val captured = pm.capturedSquare?.let { visualAt(it) }
                     val change = animator.apply(pm)
                     val mover = animator.pieces.first { it.id == change.moverId }
-                    val a = anim(mover)
+                    val wasDragged = draggingId == mover.id
+                    draggingId = null
                     // a vítima continua desenhada até o impacto
                     visuals = animator.pieces + listOfNotNull(captured)
-                    val dragFrom = Square.of(a.x.value.toInt().coerceIn(0, 7), a.y.value.toInt().coerceIn(0, 7))
-                    val ms = BoardFeel.travelMs(if (draggingId == mover.id) dragFrom else pm.move.from, pm.move.to)
+                    scope.launch {
+                    finishAll(except = mover.id)
+                    val a = anim(mover)
+                    val dragFrom = Square.of(a.x.value.roundToInt().coerceIn(0, 7), a.y.value.roundToInt().coerceIn(0, 7))
+                    val ms = BoardFeel.travelMs(if (wasDragged) dragFrom else pm.move.from, pm.move.to)
                     val lift = launch { if (a.scale.value < BoardFeel.SELECT_SCALE) a.scale.animateTo(BoardFeel.SELECT_SCALE, tween(BoardFeel.SELECT_MS)) }
                     change.rookId?.let { rid ->
                         val ra = anims[rid]
@@ -164,6 +170,7 @@ fun ChessBoard(
                     lift.cancel()
                     a.scale.animateTo(BoardFeel.SETTLE_SQUASH, tween(BoardFeel.SETTLE_MS / 2, easing = LinearEasing))
                     a.scale.animateTo(1f, tween(BoardFeel.SETTLE_MS / 2, easing = FastOutSlowInEasing))
+                    }
                 }
 
                 is BoardEffect.Invalid -> scope.launch {
@@ -239,8 +246,12 @@ fun ChessBoard(
                     }
                     when {
                         dragged -> {
-                            controller.drop(squareAt(last))
-                            draggingId = null
+                            val target = squareAt(last)
+                            controller.drop(target)
+                            if (target == startSq) {
+                                visuals.firstOrNull { it.id == draggingId }?.let { v -> scope.launch { goHome(v) } }
+                                draggingId = null
+                            }
                         }
                         own && !wasSelected -> controller.drop(startSq)
                         else -> controller.tap(startSq)
