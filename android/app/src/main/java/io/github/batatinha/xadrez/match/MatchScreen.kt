@@ -255,6 +255,7 @@ private fun MatchResultSheet(
         Outcome.FiftyMoves -> "pela regra dos 50 lances"
         Outcome.Insufficient -> "material insuficiente"
         is Outcome.VariantWin -> outcome.reason
+        is Outcome.VariantDraw -> outcome.reason
     }
     val slide = remember { Animatable(1f) }
     val confetti = remember { Animatable(0f) }

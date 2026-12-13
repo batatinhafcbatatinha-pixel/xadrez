@@ -10,6 +10,8 @@ sealed interface Outcome {
     data class Timeout(val winner: Side) : Outcome
     /** Vitória por regra de variante (três xeques, colina, explosão, antixadrez). */
     data class VariantWin(val winner: Side, val reason: String) : Outcome
+    /** Empate por regra de variante (corrida de reis). */
+    data class VariantDraw(val reason: String) : Outcome
 }
 
 /** Quem venceu (null = empate). */
@@ -125,6 +127,8 @@ class Game(val start: Position = Position.START) {
             if (v.atomic && pos.kingSquareOrNull(pos.sideToMove) == null) return Outcome.VariantWin(mover, "o rei explodiu")
             if (v.checksToWin > 0 && pos.checksBy(mover) >= v.checksToWin) return Outcome.VariantWin(mover, "três xeques")
             if (v.hill && pos.kingSquareOrNull(mover)?.name in HILL) return Outcome.VariantWin(mover, "rei na colina")
+            if (v.horde && pos.squares.none { pos.pieceAt(it)?.side == Side.WHITE }) return Outcome.VariantWin(Side.BLACK, "a horda caiu")
+            if (v.racingKings) raceOutcome(pos)?.let { return it }
         }
         if (v.antichess) {
             val none = pos.squares.none { pos.pieceAt(it)?.side == pos.sideToMove }
@@ -133,11 +137,30 @@ class Game(val start: Position = Position.START) {
         } else if (pos.legalMoves().isEmpty()) {
             return if (pos.isInCheck()) Outcome.Checkmate(mover) else Outcome.Stalemate
         }
-        if (!v.drops && !v.antichess && !v.atomic && v.checksToWin == 0 && !v.hill && insufficient(pos)) return Outcome.Insufficient
+        if (!v.drops && !v.antichess && !v.atomic && !v.horde && !v.racingKings && v.checksToWin == 0 && !v.hill && insufficient(pos)) return Outcome.Insufficient
         if (pos.halfmoveClock >= 100) return Outcome.FiftyMoves
         val key = pos.repetitionKey()
         if (positions.count { it.repetitionKey() == key } >= 3) return Outcome.Threefold
         return null
+    }
+
+    /** Corrida de reis: quem chegou à última fileira, com a chance de empate das pretas. */
+    private fun raceOutcome(pos: Position): Outcome? {
+        val top = pos.variant.ranks - 1
+        val white = pos.kingSquareOrNull(Side.WHITE)?.rank == top
+        val black = pos.kingSquareOrNull(Side.BLACK)?.rank == top
+        return when {
+            white && black -> Outcome.VariantDraw("os dois reis chegaram")
+            black -> Outcome.VariantWin(Side.BLACK, "rei chegou primeiro")
+            white && pos.sideToMove == Side.BLACK -> {
+                // as pretas ainda podem empatar chegando agora
+                val k = pos.kingSquare(Side.BLACK)
+                val canReach = pos.legalMoves().any { it.from == k && it.to.rank == top }
+                if (canReach) null else Outcome.VariantWin(Side.WHITE, "rei chegou primeiro")
+            }
+            white -> Outcome.VariantWin(Side.WHITE, "rei chegou primeiro")
+            else -> null
+        }
     }
 
     private fun insufficient(pos: Position): Boolean {

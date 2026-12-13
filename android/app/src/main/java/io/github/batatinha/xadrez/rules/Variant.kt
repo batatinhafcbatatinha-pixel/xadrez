@@ -32,6 +32,10 @@ data class Variant(
     val antichess: Boolean = false,
     /** Posição inicial sorteada (Chess960). */
     val randomStart: Boolean = false,
+    /** Horda: brancas só com peões (sem rei); peões da 1ª fileira também andam duas. */
+    val horde: Boolean = false,
+    /** Corrida de reis: xeque proibido; vence quem chega com o rei na última fileira. */
+    val racingKings: Boolean = false,
 ) {
     fun startPosition(rng: Random = Random.Default): Position =
         Position.fromFen(if (randomStart) Variants.random960Fen(rng) else startFen, this)
@@ -104,8 +108,23 @@ object Variants {
         engineVariant = "tinychess", doubleStep = false, castling = CastlingMode.NONE,
     )
 
+    val HORDE = Variant(
+        "horde", "Horda", "36 peões contra um exército",
+        "As brancas têm só peões (36!) e nenhum rei; as pretas, o exército normal. Brancas vencem dando xeque-mate; " +
+            "pretas vencem capturando todos os peões. Peões na primeira fileira também podem andar duas casas.",
+        startFen = "rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1",
+        engineVariant = "horde", horde = true,
+    )
+    val RACING_KINGS = Variant(
+        "racingkings", "Corrida de reis", "Primeiro rei na última fileira vence",
+        "Sem peões e sem xeque: nenhum lance pode dar xeque. Vence quem levar o rei à 8ª fileira primeiro. " +
+            "Se as brancas chegarem e as pretas puderem chegar no lance seguinte, é empate.",
+        startFen = "8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1",
+        engineVariant = "racingkings", castling = CastlingMode.NONE, racingKings = true,
+    )
+
     /** Variantes da tela "Modos malucos", na ordem de exibição. */
-    val crazy = listOf(CHESS960, THREE_CHECK, KING_OF_THE_HILL, CRAZYHOUSE, ATOMIC, ANTICHESS, MINICHESS, LOS_ALAMOS, TINY)
+    val crazy = listOf(CHESS960, THREE_CHECK, KING_OF_THE_HILL, CRAZYHOUSE, ATOMIC, ANTICHESS, HORDE, RACING_KINGS, MINICHESS, LOS_ALAMOS, TINY)
     val all = listOf(STANDARD) + crazy
 
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: STANDARD

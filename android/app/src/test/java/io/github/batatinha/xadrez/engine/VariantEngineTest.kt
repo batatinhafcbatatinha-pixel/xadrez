@@ -61,6 +61,8 @@ class VariantEngineTest {
     @Test fun crazyhouse() = many(Variants.CRAZYHOUSE)
     @Test fun atomic() = many(Variants.ATOMIC)
     @Test fun antichess() = many(Variants.ANTICHESS)
+    @Test fun horde() = many(Variants.HORDE)
+    @Test fun racingKings() = many(Variants.RACING_KINGS)
     @Test fun minichess() = many(Variants.MINICHESS)
     @Test fun losAlamos() = many(Variants.LOS_ALAMOS)
     @Test fun tiny() = many(Variants.TINY)

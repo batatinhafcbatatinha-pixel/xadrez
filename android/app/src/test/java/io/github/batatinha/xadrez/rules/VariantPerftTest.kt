@@ -25,5 +25,9 @@ class VariantPerftTest {
     @Test fun antichess() = check(Variants.ANTICHESS, Variants.ANTICHESS.startFen, 4, 153299)
     @Test fun gardner() = check(Variants.MINICHESS, Variants.MINICHESS.startFen, 5, 52512)
     @Test fun losAlamos() = check(Variants.LOS_ALAMOS, Variants.LOS_ALAMOS.startFen, 4, 14332)
+    @Test fun hordeStart() = check(Variants.HORDE, Variants.HORDE.startFen, 4, 23310)
+    @Test fun hordeMiddle() = check(Variants.HORDE, "rnbqkbnr/6p1/2p1Pp1P/P1PPPP2/Pp4PP/1p2PPPP/1P5P/7P w kq - 0 1", 3, 3781)
+    @Test fun racingKingsStart() = check(Variants.RACING_KINGS, Variants.RACING_KINGS.startFen, 4, 296242)
+    @Test fun racingKingsEnd() = check(Variants.RACING_KINGS, "8/8/8/8/2kb4/8/8/RK6 b - - 0 1", 4, 38949)
     @Test fun tiny() = check(Variants.TINY, Variants.TINY.startFen, 6, 549943)
 }

@@ -43,6 +43,7 @@ fun Outcome.title(): String = when (this) {
     is Outcome.Resign -> "Desistência"
     is Outcome.Timeout -> "Tempo esgotado!"
     is Outcome.VariantWin -> reason.replaceFirstChar { it.uppercase() } + "!"
+    is Outcome.VariantDraw -> "Empate: $reason"
 }
 
 fun Outcome.winner(): Side? = winner

@@ -133,6 +133,7 @@ private fun Position.pseudoMoves(): List<Move> {
             PieceType.PAWN -> {
                 val dir = if (us == Side.WHITE) 1 else -1
                 val startRank = if (us == Side.WHITE) 1 else variant.ranks - 2
+                val canDouble = from.rank == startRank || (variant.horde && us == Side.WHITE && from.rank == 0)
                 fun add(to: Square) {
                     if (to.rank == lastRank) variant.promotions.forEach { moves += Move(from, to, it) } else moves += Move(from, to)
                 }
@@ -140,7 +141,7 @@ private fun Position.pseudoMoves(): List<Move> {
                 if (one != null && pieceAt(one) == null) {
                     add(one)
                     val two = off(from, 0, 2 * dir)
-                    if (variant.doubleStep && from.rank == startRank && two != null && pieceAt(two) == null) moves += Move(from, two)
+                    if (variant.doubleStep && canDouble && two != null && pieceAt(two) == null) moves += Move(from, two)
                 }
                 for (df in listOf(-1, 1)) {
                     val to = off(from, df, dir) ?: continue
@@ -207,6 +208,8 @@ fun Position.legalMoves(): List<Move> {
         val next = play(m)
         val mine = next.kingSquareOrNull(us)
         when {
+            variant.horde && us == Side.WHITE -> true
+            variant.racingKings -> !next.isInCheck(us) && !next.isInCheck(us.other)
             mine == null -> false
             variant.atomic && next.kingSquareOrNull(us.other) == null -> true
             else -> !next.isInCheck(us)
