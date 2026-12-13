@@ -1,0 +1,12 @@
+android/.gradle/
+android/**/build/
+android/build/
+android/local.properties
+android/.kotlin/
+.superpowers/
+pesquisa/apk/
+pesquisa/assets/
+pesquisa/*.mp4
+pesquisa/quadros/
+*.iml
+.idea/
