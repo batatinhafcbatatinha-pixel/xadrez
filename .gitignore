@@ -17,3 +17,6 @@ android/app/src/main/jniLibs/
 engine/dados/
 pesquisa/
 docs/superpowers/
+engine/fairy/
+engine/obj_fairy/
+engine/win/

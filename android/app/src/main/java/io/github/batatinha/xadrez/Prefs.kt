@@ -39,7 +39,7 @@ class Prefs(context: Context) {
         get() = sp.getInt("puzzles_resolvidos", 0)
         set(v) = sp.edit().putInt("puzzles_resolvidos", v).apply()
 
-    var lastClock: Int
-        get() = sp.getInt("relogio", 10)
-        set(v) = sp.edit().putInt("relogio", v).apply()
+    var lastTime: String
+        get() = sp.getString("tempo", "10+0") ?: "10+0"
+        set(v) = sp.edit().putString("tempo", v).apply()
 }

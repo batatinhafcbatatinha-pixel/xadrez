@@ -69,26 +69,21 @@ import io.github.batatinha.xadrez.bots.Mood
 import io.github.batatinha.xadrez.rules.Piece
 import io.github.batatinha.xadrez.rules.PieceType
 import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.match.TimeControl
 import io.github.batatinha.xadrez.ui.components.ChunkyButton
+import io.github.batatinha.xadrez.ui.components.GridOption
+import io.github.batatinha.xadrez.ui.components.OptionGrid
+import io.github.batatinha.xadrez.ui.components.TimePicker
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.delay
 
 enum class SideChoice(val label: String) { WHITE("Brancas"), RANDOM("Sorteio"), BLACK("Pretas") }
 
-/** Minutos por jogador; 0 = sem limite. */
-val CLOCK_OPTIONS = listOf(5, 10, 15, 30, 60, 0)
-
-fun clockLabel(min: Int) = when (min) {
-    0 -> "Sem limite"
-    60 -> "1 hora"
-    else -> "$min min"
-}
-
 @Composable
 fun HomeScreen(
     prefs: Prefs,
     theme: BoardTheme,
-    onPlay: (Bot, Side, Int) -> Unit,
+    onPlay: (Bot, Side, TimeControl) -> Unit,
     onPuzzles: () -> Unit,
     onLocal: () -> Unit,
     onThemes: () -> Unit,
@@ -97,7 +92,7 @@ fun HomeScreen(
     val beaten by prefs.beaten.collectAsState()
     val pager = rememberPagerState(initialPage = (unlocked - 1).coerceIn(0, Bots.all.lastIndex)) { Bots.all.size }
     var side by remember { mutableStateOf(SideChoice.WHITE) }
-    var clock by remember { mutableIntStateOf(prefs.lastClock.takeIf { it in CLOCK_OPTIONS } ?: 10) }
+    var time by remember { mutableStateOf(TimeControl.decode(prefs.lastTime).takeIf { it in TimeControl.OPTIONS } ?: TimeControl(10)) }
     val bot = Bots.all[pager.currentPage]
     val locked = pager.currentPage >= unlocked
 
@@ -126,21 +121,21 @@ fun HomeScreen(
         }
 
         SectionLabel("COR")
-        Segmented(SideChoice.entries.map { it.label }, SideChoice.entries.indexOf(side), columns = 3) { side = SideChoice.entries[it] }
-        SectionLabel("TEMPO POR JOGADOR")
-        Segmented(CLOCK_OPTIONS.map(::clockLabel), CLOCK_OPTIONS.indexOf(clock), columns = 3) { clock = CLOCK_OPTIONS[it] }
+        OptionGrid(SideChoice.entries.map { GridOption(it.label) }, SideChoice.entries.indexOf(side), columns = 3, modifier = Modifier.padding(horizontal = 20.dp)) { side = SideChoice.entries[it] }
+        SectionLabel("TEMPO (MINUTOS + SEGUNDOS POR LANCE)")
+        TimePicker(time, Modifier.padding(horizontal = 20.dp)) { time = it }
 
         ChunkyButton(
             if (locked) "Vença ${Bots.all[(pager.currentPage - 1).coerceAtLeast(0)].name} antes" else "Jogar",
             Cores.Verde,
             {
-                prefs.lastClock = clock
+                prefs.lastTime = time.encode()
                 val s = when (side) {
                     SideChoice.WHITE -> Side.WHITE
                     SideChoice.BLACK -> Side.BLACK
                     SideChoice.RANDOM -> if (Math.random() < 0.5) Side.WHITE else Side.BLACK
                 }
-                onPlay(bot, s, clock)
+                onPlay(bot, s, time)
             },
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
             enabled = !locked,
@@ -280,26 +275,3 @@ private fun ModeRow(title: String, subtitle: String, color: Color, icon: PieceTy
     }
 }
 
-@Composable
-private fun Segmented(options: List<String>, selected: Int, columns: Int, onSelect: (Int) -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.withIndex().chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (i, label) ->
-                    val sel = i == selected
-                    val bg by animateColorAsState(if (sel) Cores.SuperficieAlta else Cores.Superficie, tween(120), label = "fundo")
-                    Box(
-                        Modifier.weight(1f).height(44.dp)
-                            .background(bg, RoundedCornerShape(10.dp))
-                            .border(1.5.dp, if (sel) Cores.Verde else Color.Transparent, RoundedCornerShape(10.dp))
-                            .clickable { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(i) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (sel) Cores.Texto else Cores.TextoSuave, maxLines = 1, textAlign = TextAlign.Center)
-                    }
-                }
-            }
-        }
-    }
-}

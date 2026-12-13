@@ -114,7 +114,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 Spacer(Modifier.width(8.dp))
                 if (thinking) ThinkingDots()
                 Spacer(Modifier.weight(1f))
-                if (vm.clockMinutes > 0) ClockPill(clocks.of(vm.botSide), active = turn == vm.botSide && result == null)
+                if (!vm.time.unlimited) ClockPill(clocks.of(vm.botSide), active = turn == vm.botSide && result == null)
             }
             ChessBoard(
                 vm.controller, theme, flipped = vm.playerSide == Side.BLACK, effectsState = effects,
@@ -125,7 +125,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 Spacer(Modifier.width(10.dp))
                 MaterialPill(mine.coerceAtLeast(0))
                 Spacer(Modifier.weight(1f))
-                if (vm.clockMinutes > 0) ClockPill(clocks.of(vm.playerSide), active = turn == vm.playerSide && result == null)
+                if (!vm.time.unlimited) ClockPill(clocks.of(vm.playerSide), active = turn == vm.playerSide && result == null)
             }
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

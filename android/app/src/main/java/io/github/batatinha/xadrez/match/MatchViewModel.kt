@@ -35,8 +35,7 @@ data class Clocks(val whiteMs: Long, val blackMs: Long) {
 class MatchViewModel(
     val bot: Bot,
     val playerSide: Side,
-    /** Minutos por jogador; 0 = sem relógio. */
-    val clockMinutes: Int,
+    val time: TimeControl,
     private val engine: ChessEngine,
     private val prefs: Prefs,
 ) : ViewModel() {
@@ -52,7 +51,7 @@ class MatchViewModel(
     private val _mood = MutableStateFlow(Mood.HAPPY)
     val mood: StateFlow<Mood> = _mood.asStateFlow()
 
-    private val _clocks = MutableStateFlow(Clocks(clockMinutes * 60_000L, clockMinutes * 60_000L))
+    private val _clocks = MutableStateFlow(Clocks(time.initialMs, time.initialMs))
     val clocks: StateFlow<Clocks> = _clocks.asStateFlow()
 
     private val _result = MutableStateFlow<Outcome?>(null)
@@ -71,7 +70,7 @@ class MatchViewModel(
             (engine as? StockfishEngine)?.warmUp()
             if (controller.game.position.sideToMove == botSide) scheduleBot()
         }
-        if (clockMinutes > 0) startClock()
+        if (!time.unlimited) startClock()
     }
 
     private fun say(event: BotEvent, force: Boolean = false) {
@@ -87,6 +86,11 @@ class MatchViewModel(
     private fun onChanged() {
         val g = controller.game
         g.history.lastOrNull()?.let(::react)
+        val last = g.history.lastOrNull()
+        if (last != null && !time.unlimited && time.incrementMs > 0 && g.outcome == null) {
+            val c = _clocks.value
+            _clocks.value = if (last.moved.side == Side.WHITE) c.copy(whiteMs = c.whiteMs + time.incrementMs) else c.copy(blackMs = c.blackMs + time.incrementMs)
+        }
         if (g.outcome != null) {
             finish()
             return

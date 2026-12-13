@@ -34,6 +34,7 @@ import io.github.batatinha.xadrez.game.LocalGameScreen
 import io.github.batatinha.xadrez.home.HomeScreen
 import io.github.batatinha.xadrez.match.MatchScreen
 import io.github.batatinha.xadrez.match.MatchViewModel
+import io.github.batatinha.xadrez.match.TimeControl
 import io.github.batatinha.xadrez.puzzles.PuzzleScreen
 import io.github.batatinha.xadrez.puzzles.PuzzleViewModel
 import io.github.batatinha.xadrez.rules.Side
@@ -47,14 +48,14 @@ sealed interface Screen {
     data object Puzzles : Screen
     data object Local : Screen
     data object Themes : Screen
-    data class Match(val botId: String, val side: Side, val clock: Int, val serial: Int) : Screen
+    data class Match(val botId: String, val side: Side, val time: String, val serial: Int) : Screen
 
     fun encode(): String = when (this) {
         Home -> "home"
         Puzzles -> "puzzles"
         Local -> "local"
         Themes -> "temas"
-        is Match -> "partida:$botId:${side.name}:$clock:$serial"
+        is Match -> "partida:$botId:${side.name}:$time:$serial"
     }
 
     companion object {
@@ -62,7 +63,7 @@ sealed interface Screen {
             s == "puzzles" -> Puzzles
             s == "local" -> Local
             s == "temas" -> Themes
-            s.startsWith("partida:") -> s.split(':').let { Match(it[1], Side.valueOf(it[2]), it[3].toInt(), it[4].toInt()) }
+            s.startsWith("partida:") -> s.split(':').let { Match(it[1], Side.valueOf(it[2]), it[3], it[4].toInt()) }
             else -> Home
         }
     }
@@ -115,7 +116,7 @@ private fun App(app: XadrezApp) {
             when (s) {
                 Screen.Home -> HomeScreen(
                     prefs = app.prefs, theme = theme,
-                    onPlay = { bot, side, clock -> go(Screen.Match(bot.id, side, clock, 0)) },
+                    onPlay = { bot, side, time -> go(Screen.Match(bot.id, side, time.encode(), 0)) },
                     onPuzzles = { go(Screen.Puzzles) },
                     onLocal = { go(Screen.Local) },
                     onThemes = { go(Screen.Themes) },
@@ -130,7 +131,7 @@ private fun App(app: XadrezApp) {
                     val bot = Bots.byId(s.botId)
                     val vm: MatchViewModel = viewModel(
                         rememberScreenOwner(s.encode()),
-                        factory = remember(s) { factory { MatchViewModel(bot, s.side, s.clock, app.engine, app.prefs) } },
+                        factory = remember(s) { factory { MatchViewModel(bot, s.side, TimeControl.decode(s.time), app.engine, app.prefs) } },
                     )
                     MatchScreen(vm, theme, onExit = home, onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) })
                 }
