@@ -65,7 +65,7 @@ fun ChunkyButton(
             Modifier.fillMaxWidth().height(52.dp).offset(y = drop).background(face, shape).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text.uppercase(), color = if (enabled) textColor else Color(0xFF8FA3AD), style = MaterialTheme.typography.labelLarge)
+            Text(text.uppercase(), color = if (enabled) textColor else Color(0xFF8FA3AD), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
     }
 }

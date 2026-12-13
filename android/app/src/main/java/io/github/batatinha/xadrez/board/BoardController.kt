@@ -44,6 +44,9 @@ class BoardController(val game: Game, localSides: Set<Side>) {
     var localSides: Set<Side> = localSides
         set(value) { field = value; refresh() }
 
+    /** Chamado sempre que a partida muda (lance, desfazer), para salvar. */
+    var onGameChanged: (() -> Unit)? = null
+
     private var selected: Square? = null
     private var hover: Square? = null
     private var pending: Move? = null
@@ -116,6 +119,7 @@ class BoardController(val game: Game, localSides: Set<Side>) {
         game.undo() ?: return
         selected = null; hover = null; pending = null
         refresh()
+        onGameChanged?.invoke()
         emit(BoardEffect.Reset)
     }
 
@@ -158,6 +162,7 @@ class BoardController(val game: Game, localSides: Set<Side>) {
         selected = null
         hover = null
         refresh()
+        onGameChanged?.invoke()
         emit(BoardEffect.Moved(played, byLocal))
     }
 
