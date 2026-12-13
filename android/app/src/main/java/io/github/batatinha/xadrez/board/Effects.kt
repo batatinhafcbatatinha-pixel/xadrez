@@ -42,6 +42,10 @@ internal sealed class Fx(val at: Square, val startMs: Float, val durationMs: Int
 internal class CaptureFx(at: Square, start: Float, val piece: Piece, val good: Boolean, val chips: List<Chip>) :
     Fx(at, start, BoardFeel.FLOAT_NUMBER_MS)
 
+enum class MarkKind { CORRECT, WRONG, HINT }
+
+internal class MarkFx(at: Square, start: Float, val kind: MarkKind) : Fx(at, start, if (kind == MarkKind.HINT) 2400 else 1100)
+
 internal class EpicFx(at: Square, start: Float, val confetti: List<Chip>) : Fx(at, start, BoardFeel.EPIC_MS)
 
 /** Efeitos por cima do tabuleiro: lascas, anel, número flutuante e o momento épico. */
@@ -85,6 +89,13 @@ class EffectsLayerState(private val rng: Random = Random.Default) {
         }
         now = nowMs()
         items += EpicFx(at, now, confetti)
+    }
+
+    /** Selo de certo/errado no canto da casa, ou anel azul pulsando de dica. */
+    fun mark(at: Square, kind: MarkKind) {
+        now = nowMs()
+        items.removeAll { it is MarkFx && it.kind == kind }
+        items += MarkFx(at, now, kind)
     }
 
     /** Deslocamento horizontal da tela no momento épico, em casas. */
@@ -154,6 +165,33 @@ fun EffectsLayer(state: EffectsLayerState, theme: BoardTheme, flipped: Boolean) 
                         val pivot = pos + Offset(layout.size.width / 2f, layout.size.height / 2f)
                         scale(pop, pivot) {
                             drawText(layout, topLeft = pos, alpha = alpha.coerceIn(0f, 1f))
+                        }
+                    }
+                }
+
+                is MarkFx -> {
+                    val t = (elapsed / fx.durationMs).coerceIn(0f, 1f)
+                    val tin = (elapsed / 160f).coerceIn(0f, 1f)
+                    val pop = if (tin < 1f) 0.4f + 0.8f * tin else 1.2f - 0.2f * ((elapsed - 160f) / 120f).coerceIn(0f, 1f)
+                    val fade = if (t < 0.75f) 1f else 1 - (t - 0.75f) / 0.25f
+                    if (fx.kind == MarkKind.HINT) {
+                        val pulse = 0.5f + 0.5f * sin(elapsed / 140f)
+                        drawCircle(Cores.Azul, radius = sq * (0.42f + 0.05f * pulse), center = c, alpha = fade, style = Stroke(sq * 0.09f))
+                    } else {
+                        val color = if (fx.kind == MarkKind.CORRECT) Cores.Verde else Cores.Vermelho
+                        val bc = c + Offset(sq * 0.32f, -sq * 0.32f)
+                        val r = sq * 0.2f * pop
+                        drawCircle(Color.White, r * 1.12f, bc, alpha = fade)
+                        drawCircle(color, r, bc, alpha = fade)
+                        if (fx.kind == MarkKind.CORRECT) {
+                            val path = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(bc.x - r * 0.45f, bc.y); lineTo(bc.x - r * 0.1f, bc.y + r * 0.38f); lineTo(bc.x + r * 0.5f, bc.y - r * 0.35f)
+                            }
+                            drawPath(path, Color.White, alpha = fade, style = Stroke(r * 0.28f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                        } else {
+                            val k = r * 0.4f
+                            drawLine(Color.White, bc + Offset(-k, -k), bc + Offset(k, k), r * 0.28f, androidx.compose.ui.graphics.StrokeCap.Round, alpha = fade)
+                            drawLine(Color.White, bc + Offset(k, -k), bc + Offset(-k, k), r * 0.28f, androidx.compose.ui.graphics.StrokeCap.Round, alpha = fade)
                         }
                     }
                 }

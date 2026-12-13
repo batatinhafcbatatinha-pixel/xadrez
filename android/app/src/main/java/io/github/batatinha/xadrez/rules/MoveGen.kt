@@ -131,6 +131,8 @@ fun Position.legalMoves(): List<Move> {
 }
 
 /** É roque? (rei andando duas colunas) */
+fun Position.isCastleMove(m: Move): Boolean = isCastle(m)
+
 internal fun Position.isCastle(m: Move): Boolean =
     pieceAt(m.from)?.type == PieceType.KING && kotlin.math.abs(m.to.file - m.from.file) == 2
 

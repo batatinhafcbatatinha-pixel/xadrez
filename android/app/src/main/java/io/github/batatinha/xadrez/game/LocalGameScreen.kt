@@ -1,6 +1,8 @@
 package io.github.batatinha.xadrez.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.batatinha.xadrez.audio.BoardFeedback
 import io.github.batatinha.xadrez.board.BoardEffect
+import io.github.batatinha.xadrez.board.BoardTheme
 import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.board.ChessBoard
 import io.github.batatinha.xadrez.board.EffectsLayerState
@@ -38,8 +41,12 @@ import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.delay
 
 @Composable
-fun LocalGameScreen(vm: LocalGameViewModel = viewModel()) {
-    val theme = BoardThemes.NOITE
+fun LocalGameScreen(
+    vm: LocalGameViewModel = viewModel(),
+    theme: BoardTheme = BoardThemes.NOITE,
+    onExit: (() -> Unit)? = null,
+) {
+    if (onExit != null) androidx.activity.compose.BackHandler { onExit() }
     val controller by vm.controllerFlow.collectAsState()
     val rotate by vm.rotateBlack.collectAsState()
     val ctx = LocalContext.current
@@ -62,7 +69,15 @@ fun LocalGameScreen(vm: LocalGameViewModel = viewModel()) {
                 Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("2 Jogadores", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.padding(4.dp))
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (onExit != null) {
+                        androidx.compose.foundation.Canvas(Modifier.size(40.dp).clickable(onClick = onExit).padding(10.dp)) {
+                            drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                    }
+                    Text("2 Jogadores", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.padding(4.dp))
+                }
                 Spacer(Modifier.weight(1f))
                 PlayerStrip(
                     "Pretas", turn == Side.BLACK && outcome == null, -balance,

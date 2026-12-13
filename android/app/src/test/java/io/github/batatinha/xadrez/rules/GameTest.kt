@@ -62,4 +62,16 @@ class GameTest {
     @Test(expected = IllegalArgumentException::class) fun rejectsIllegal() {
         Game().play(Move.parseUci("e2e5"))
     }
+
+    @Test fun timeoutGivesWinToOpponent() {
+        val g = Game(); g.moves("e2e4")
+        g.timeout(Side.BLACK)
+        assertEquals(Outcome.Timeout(Side.WHITE), g.outcome)
+    }
+
+    @Test fun timeoutAfterGameOverChangesNothing() {
+        val g = Game(); g.moves("f2f3 e7e5 g2g4 d8h4")
+        g.timeout(Side.BLACK)
+        assertEquals(Outcome.Checkmate(Side.BLACK), g.outcome)
+    }
 }

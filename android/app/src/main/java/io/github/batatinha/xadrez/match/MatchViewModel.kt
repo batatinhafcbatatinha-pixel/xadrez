@@ -1,0 +1,203 @@
+package io.github.batatinha.xadrez.match
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.batatinha.xadrez.Prefs
+import io.github.batatinha.xadrez.board.BoardController
+import io.github.batatinha.xadrez.board.BoardFeel
+import io.github.batatinha.xadrez.bots.Bot
+import io.github.batatinha.xadrez.bots.BotBrain
+import io.github.batatinha.xadrez.bots.BotEvent
+import io.github.batatinha.xadrez.bots.Bots
+import io.github.batatinha.xadrez.bots.Mood
+import io.github.batatinha.xadrez.engine.ChessEngine
+import io.github.batatinha.xadrez.engine.StockfishEngine
+import io.github.batatinha.xadrez.rules.Game
+import io.github.batatinha.xadrez.rules.Outcome
+import io.github.batatinha.xadrez.rules.PieceType
+import io.github.batatinha.xadrez.rules.PlayedMove
+import io.github.batatinha.xadrez.rules.Side
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+data class BotSpeech(val text: String, val serial: Int)
+
+data class Clocks(val whiteMs: Long, val blackMs: Long) {
+    fun of(side: Side) = if (side == Side.WHITE) whiteMs else blackMs
+}
+
+class MatchViewModel(
+    val bot: Bot,
+    val playerSide: Side,
+    /** Minutos por jogador; 0 = sem relógio. */
+    val clockMinutes: Int,
+    private val engine: ChessEngine,
+    private val prefs: Prefs,
+) : ViewModel() {
+    val botSide = playerSide.other
+    val controller = BoardController(Game(), setOf(playerSide))
+    private val brain = BotBrain(engine)
+    private var serial = 0
+    private var lastSpokenMs = 0L
+
+    private val _speech = MutableStateFlow(BotSpeech(bot.lines.getValue(BotEvent.START).random(), 0))
+    val speech: StateFlow<BotSpeech> = _speech.asStateFlow()
+
+    private val _mood = MutableStateFlow(Mood.HAPPY)
+    val mood: StateFlow<Mood> = _mood.asStateFlow()
+
+    private val _clocks = MutableStateFlow(Clocks(clockMinutes * 60_000L, clockMinutes * 60_000L))
+    val clocks: StateFlow<Clocks> = _clocks.asStateFlow()
+
+    private val _result = MutableStateFlow<Outcome?>(null)
+    val result: StateFlow<Outcome?> = _result.asStateFlow()
+
+    private val _thinking = MutableStateFlow(false)
+    val thinking: StateFlow<Boolean> = _thinking.asStateFlow()
+
+    private var botJob: Job? = null
+    /** Avaliação (do ponto de vista do bot) depois do último lance dele. */
+    private var lastBotEval: Int? = null
+
+    init {
+        controller.onGameChanged = ::onChanged
+        viewModelScope.launch {
+            (engine as? StockfishEngine)?.warmUp()
+            if (controller.game.position.sideToMove == botSide) scheduleBot()
+        }
+        if (clockMinutes > 0) startClock()
+    }
+
+    private fun say(event: BotEvent, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && event == BotEvent.IDLE && now - lastSpokenMs < 6000) return
+        val options = bot.lines[event] ?: return
+        val text = options.filter { it != _speech.value.text }.ifEmpty { options }.random()
+        _speech.value = BotSpeech(text, ++serial)
+        _mood.value = event.mood
+        lastSpokenMs = now
+    }
+
+    private fun onChanged() {
+        val g = controller.game
+        g.history.lastOrNull()?.let(::react)
+        if (g.outcome != null) {
+            finish()
+            return
+        }
+        if (g.position.sideToMove == botSide) scheduleBot()
+    }
+
+    private fun react(pm: PlayedMove) {
+        val byBot = pm.moved.side == botSide
+        when {
+            byBot && pm.captured != null -> if (pm.captured.type.value >= 3 || Random.nextBoolean()) say(BotEvent.BOT_CAPTURES) else _mood.value = Mood.HAPPY
+            !byBot && pm.captured?.type == PieceType.QUEEN -> say(BotEvent.BOT_LOSES_QUEEN, force = true)
+            !byBot && pm.captured != null -> say(BotEvent.BOT_LOSES_PIECE)
+            byBot && pm.givesCheck -> say(BotEvent.BOT_CHECKS)
+            !byBot && pm.givesCheck -> say(BotEvent.BOT_IN_CHECK)
+            !byBot && Random.nextFloat() < 0.18f -> say(BotEvent.IDLE)
+            else -> if (_mood.value == Mood.THINKING) _mood.value = Mood.NEUTRAL
+        }
+    }
+
+    private fun scheduleBot() {
+        botJob?.cancel()
+        val plyAtStart = controller.game.history.size
+        botJob = viewModelScope.launch {
+            _thinking.value = true
+            val previousMood = _mood.value
+            val started = System.currentTimeMillis()
+            delay(150)
+            if (_mood.value == previousMood) _mood.value = Mood.THINKING
+            val (decision, lines) = brain.decide(bot, controller.game.position)
+            val eval = decision.evalCp
+            val before = lastBotEval
+            if (eval != null && before != null && eval - before > 250 && eval > 150) say(BotEvent.PLAYER_BLUNDER)
+            val wait = bot.thinkMs + Random.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS) - (System.currentTimeMillis() - started)
+            if (wait > 0) delay(wait)
+            _thinking.value = false
+            if (_mood.value == Mood.THINKING) _mood.value = Mood.NEUTRAL
+            if (controller.game.history.size != plyAtStart || controller.game.outcome != null) return@launch
+            lastBotEval = lines.firstOrNull { it.move == decision.move }?.cp ?: eval
+            controller.applyExternal(decision.move)
+        }
+    }
+
+    private fun startClock() {
+        viewModelScope.launch {
+            var last = System.currentTimeMillis()
+            while (isActive) {
+                delay(100)
+                val now = System.currentTimeMillis()
+                val dt = now - last
+                last = now
+                val g = controller.game
+                if (g.outcome != null || g.history.isEmpty()) continue
+                val side = g.position.sideToMove
+                val c = _clocks.value
+                val left = (c.of(side) - dt).coerceAtLeast(0)
+                _clocks.value = if (side == Side.WHITE) c.copy(whiteMs = left) else c.copy(blackMs = left)
+                if (left == 0L) {
+                    botJob?.cancel()
+                    g.timeout(side)
+                    controller.refresh()
+                    finish()
+                }
+            }
+        }
+    }
+
+    private fun finish() {
+        val o = controller.game.outcome ?: return
+        if (_result.value != null) return
+        botJob?.cancel()
+        _thinking.value = false
+        _result.value = o
+        val winner = when (o) {
+            is Outcome.Checkmate -> o.winner
+            is Outcome.Resign -> o.winner
+            is Outcome.Timeout -> o.winner
+            else -> null
+        }
+        when (winner) {
+            botSide -> say(BotEvent.BOT_WINS, force = true)
+            playerSide -> {
+                say(BotEvent.BOT_LOSES, force = true)
+                prefs.markBeaten(bot.id)
+                prefs.unlockUpTo(Bots.all.indexOf(bot) + 2)
+            }
+            else -> say(BotEvent.DRAW, force = true)
+        }
+    }
+
+    /** Volta o último lance do jogador (e a resposta do bot, se já veio). */
+    fun undo() {
+        if (_result.value != null) return
+        val g = controller.game
+        if (g.history.none { it.moved.side == playerSide }) return
+        botJob?.cancel()
+        _thinking.value = false
+        controller.onGameChanged = null
+        if (g.history.lastOrNull()?.moved?.side == botSide) controller.undo()
+        controller.undo()
+        controller.onGameChanged = ::onChanged
+        lastBotEval = null
+        _mood.value = Mood.SMUG
+    }
+
+    fun resign() {
+        if (_result.value != null) return
+        controller.game.resign(playerSide)
+        controller.refresh()
+        finish()
+    }
+
+    val canUndo: Boolean get() = _result.value == null && controller.game.history.any { it.moved.side == playerSide }
+}

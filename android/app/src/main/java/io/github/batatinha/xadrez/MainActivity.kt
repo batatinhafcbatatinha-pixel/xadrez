@@ -4,13 +4,137 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.batatinha.xadrez.board.BoardThemes
+import io.github.batatinha.xadrez.bots.Bots
 import io.github.batatinha.xadrez.game.LocalGameScreen
+import io.github.batatinha.xadrez.home.HomeScreen
+import io.github.batatinha.xadrez.match.MatchScreen
+import io.github.batatinha.xadrez.match.MatchViewModel
+import io.github.batatinha.xadrez.puzzles.PuzzleScreen
+import io.github.batatinha.xadrez.puzzles.PuzzleViewModel
+import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.themes.ThemesScreen
+import io.github.batatinha.xadrez.ui.theme.Cores
 import io.github.batatinha.xadrez.ui.theme.XadrezTheme
+
+/** Telas do app. Codificadas em texto para sobreviver à rotação/morte do processo. */
+sealed interface Screen {
+    data object Home : Screen
+    data object Puzzles : Screen
+    data object Local : Screen
+    data object Themes : Screen
+    data class Match(val botId: String, val side: Side, val clock: Int, val serial: Int) : Screen
+
+    fun encode(): String = when (this) {
+        Home -> "home"
+        Puzzles -> "puzzles"
+        Local -> "local"
+        Themes -> "temas"
+        is Match -> "partida:$botId:${side.name}:$clock:$serial"
+    }
+
+    companion object {
+        fun decode(s: String): Screen = when {
+            s == "puzzles" -> Puzzles
+            s == "local" -> Local
+            s == "temas" -> Themes
+            s.startsWith("partida:") -> s.split(':').let { Match(it[1], Side.valueOf(it[2]), it[3].toInt(), it[4].toInt()) }
+            else -> Home
+        }
+    }
+}
+
+private fun <T : ViewModel> factory(make: () -> T) = object : androidx.lifecycle.ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <V : ViewModel> create(modelClass: Class<V>): V = make() as V
+}
+
+/** Escopo de ViewModel que vive só enquanto a tela está na composição. */
+@Composable
+private fun rememberScreenOwner(key: String): ViewModelStoreOwner {
+    val owner = remember(key) { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
+    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+    return owner
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { XadrezTheme { LocalGameScreen() } }
+        val app = application as XadrezApp
+        setContent { XadrezTheme { App(app) } }
+    }
+}
+
+@Composable
+private fun App(app: XadrezApp) {
+    var route by rememberSaveable { mutableStateOf("home") }
+    val screen = Screen.decode(route)
+    val themeId by app.prefs.theme.collectAsState()
+    val theme = BoardThemes.byId(themeId)
+    val go: (Screen) -> Unit = { route = it.encode() }
+    val home = { go(Screen.Home) }
+
+    Box(Modifier.fillMaxSize().background(Cores.Fundo)) {
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                if (targetState == Screen.Home) {
+                    (slideInHorizontally(tween(220)) { -it / 4 } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(tween(200)) { it / 3 } + fadeOut(tween(160)))
+                } else {
+                    (slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = 500f)) { it / 3 } + fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(200)) { -it / 4 } + fadeOut(tween(160)))
+                }
+            },
+            contentKey = { it.encode() },
+            label = "navegacao",
+        ) { s ->
+            when (s) {
+                Screen.Home -> HomeScreen(
+                    prefs = app.prefs, theme = theme,
+                    onPlay = { bot, side, clock -> go(Screen.Match(bot.id, side, clock, 0)) },
+                    onPuzzles = { go(Screen.Puzzles) },
+                    onLocal = { go(Screen.Local) },
+                    onThemes = { go(Screen.Themes) },
+                )
+                Screen.Puzzles -> {
+                    val vm: PuzzleViewModel = viewModel(rememberScreenOwner("puzzles"), factory = remember { factory { PuzzleViewModel(app.puzzles, app.prefs) } })
+                    PuzzleScreen(vm, theme, onExit = home)
+                }
+                Screen.Local -> LocalGameScreen(theme = theme, onExit = home)
+                Screen.Themes -> ThemesScreen(app.prefs, onBack = home)
+                is Screen.Match -> {
+                    val bot = Bots.byId(s.botId)
+                    val vm: MatchViewModel = viewModel(
+                        rememberScreenOwner(s.encode()),
+                        factory = remember(s) { factory { MatchViewModel(bot, s.side, s.clock, app.engine, app.prefs) } },
+                    )
+                    MatchScreen(vm, theme, onExit = home, onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) })
+                }
+            }
+        }
     }
 }

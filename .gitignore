@@ -14,3 +14,4 @@ engine/src19/
 engine/obj/
 engine/*.tgz
 android/app/src/main/jniLibs/
+engine/dados/
