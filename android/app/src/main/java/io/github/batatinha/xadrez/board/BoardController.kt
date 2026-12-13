@@ -1,0 +1,185 @@
+package io.github.batatinha.xadrez.board
+
+import io.github.batatinha.xadrez.rules.Game
+import io.github.batatinha.xadrez.rules.Move
+import io.github.batatinha.xadrez.rules.PieceType
+import io.github.batatinha.xadrez.rules.PlayedMove
+import io.github.batatinha.xadrez.rules.Position
+import io.github.batatinha.xadrez.rules.Side
+import io.github.batatinha.xadrez.rules.Square
+import io.github.batatinha.xadrez.rules.isInCheck
+import io.github.batatinha.xadrez.rules.kingSquare
+import io.github.batatinha.xadrez.rules.legalMoves
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class BoardUiState(
+    val position: Position,
+    val selected: Square?,
+    val quietTargets: Set<Square>,
+    val captureTargets: Set<Square>,
+    val lastMove: Pair<Square, Square>?,
+    val checkSquare: Square?,
+    val hover: Square?,
+    val pendingPromotion: Move?,
+    val interactive: Boolean,
+)
+
+sealed interface BoardEffect {
+    data class PickUp(val sq: Square) : BoardEffect
+    data class Deselect(val sq: Square) : BoardEffect
+    data class Moved(val played: PlayedMove, val byLocalSide: Boolean) : BoardEffect
+    data class Invalid(val sq: Square) : BoardEffect
+    data class AskPromotion(val from: Square, val to: Square) : BoardEffect
+    /** A posição mudou sem animação (desfazer, nova partida). */
+    data object Reset : BoardEffect
+}
+
+/** Transforma toques em lances e em efeitos de sensação. Não sabe nada de desenho. */
+class BoardController(val game: Game, localSides: Set<Side>) {
+    var localSides: Set<Side> = localSides
+        set(value) { field = value; refresh() }
+
+    private var selected: Square? = null
+    private var hover: Square? = null
+    private var pending: Move? = null
+
+    private val _state = MutableStateFlow(build())
+    val state: StateFlow<BoardUiState> = _state.asStateFlow()
+
+    private val _effects = MutableSharedFlow<BoardEffect>(extraBufferCapacity = 64)
+    val effects: SharedFlow<BoardEffect> = _effects.asSharedFlow()
+
+    private val interactive: Boolean
+        get() = game.outcome == null && game.position.sideToMove in localSides
+
+    private fun isOwnPiece(sq: Square): Boolean =
+        game.position.pieceAt(sq)?.side == game.position.sideToMove
+
+    private fun movesFrom(sq: Square) = game.position.legalMoves().filter { it.from == sq }
+
+    fun tap(sq: Square) {
+        if (!interactive || pending != null) return
+        val sel = selected
+        when {
+            sel == sq -> deselect()
+            isOwnPiece(sq) -> select(sq)
+            sel != null -> tryMove(sel, sq, invalidOnFail = true)
+        }
+    }
+
+    fun dragStart(sq: Square) {
+        if (!interactive || pending != null) return
+        if (isOwnPiece(sq)) {
+            if (selected != sq) select(sq)
+            hover = sq
+            refresh()
+        } else tap(sq)
+    }
+
+    fun dragOver(sq: Square?) {
+        if (selected == null || hover == sq) return
+        hover = sq
+        refresh()
+    }
+
+    fun drop(sq: Square?) {
+        val sel = selected ?: return
+        hover = null
+        when (sq) {
+            sel -> refresh()
+            null -> deselect()
+            else -> if (!tryMove(sel, sq, invalidOnFail = false)) deselect()
+        }
+    }
+
+    fun choosePromotion(type: PieceType?) {
+        val p = pending ?: return
+        pending = null
+        if (type == null) {
+            selected = null
+            refresh()
+            emit(BoardEffect.Deselect(p.from))
+        } else commit(p.copy(promotion = type), byLocal = true)
+    }
+
+    fun applyExternal(move: Move) {
+        selected = null; hover = null; pending = null
+        commit(move, byLocal = false)
+    }
+
+    fun undo() {
+        game.undo() ?: return
+        selected = null; hover = null; pending = null
+        refresh()
+        emit(BoardEffect.Reset)
+    }
+
+    fun refresh() {
+        _state.value = build()
+    }
+
+    private fun select(sq: Square) {
+        selected = sq
+        refresh()
+        emit(BoardEffect.PickUp(sq))
+    }
+
+    private fun deselect() {
+        val sel = selected ?: return
+        selected = null
+        hover = null
+        refresh()
+        emit(BoardEffect.Deselect(sel))
+    }
+
+    private fun tryMove(from: Square, to: Square, invalidOnFail: Boolean): Boolean {
+        val candidates = movesFrom(from).filter { it.to == to }
+        if (candidates.isEmpty()) {
+            if (invalidOnFail) emit(BoardEffect.Invalid(to))
+            return false
+        }
+        if (candidates.any { it.promotion != null }) {
+            pending = Move(from, to)
+            refresh()
+            emit(BoardEffect.AskPromotion(from, to))
+            return true
+        }
+        commit(candidates.first(), byLocal = true)
+        return true
+    }
+
+    private fun commit(move: Move, byLocal: Boolean) {
+        val played = game.play(move)
+        selected = null
+        hover = null
+        refresh()
+        emit(BoardEffect.Moved(played, byLocal))
+    }
+
+    private fun emit(e: BoardEffect) {
+        _effects.tryEmit(e)
+    }
+
+    private fun build(): BoardUiState {
+        val pos = game.position
+        val targets = selected?.let { movesFrom(it).map { m -> m.to }.toSet() } ?: emptySet()
+        val captures = targets.filter { pos.pieceAt(it) != null || (it == pos.enPassant && pos.pieceAt(selected!!)?.type == PieceType.PAWN) }.toSet()
+        val last = game.history.lastOrNull()?.move?.let { it.from to it.to }
+        return BoardUiState(
+            position = pos,
+            selected = selected,
+            quietTargets = targets - captures,
+            captureTargets = captures,
+            lastMove = last,
+            checkSquare = if (pos.isInCheck()) pos.kingSquare(pos.sideToMove) else null,
+            hover = hover,
+            pendingPromotion = pending,
+            interactive = interactive,
+        )
+    }
+}
