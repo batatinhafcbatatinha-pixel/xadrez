@@ -24,6 +24,7 @@ object Cores {
     val Azul = Color(0xFF1CB0F6)
     val Amarelo = Color(0xFFFFC800)
     val Roxo = Color(0xFFCE82FF)
+    val SuperficieAlta = Color(0xFF243640)
 }
 
 private fun nunito(weight: Int) = Font(
@@ -31,14 +32,17 @@ private fun nunito(weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-val Nunito = FontFamily(nunito(700), nunito(800), nunito(900))
+val Nunito = FontFamily(nunito(500), nunito(600), nunito(700), nunito(800), nunito(900))
 
 private val tipografia = Typography(
-    displayLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 40.sp),
-    headlineMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 26.sp),
-    titleMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp),
-    bodyLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 17.sp),
-    labelLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 0.8.sp),
+    displayLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp),
+    headlineMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 23.sp),
+    titleLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 20.sp),
+    titleMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 17.sp),
+    bodyLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+    bodyMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Medium, fontSize = 14.sp),
+    labelLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, letterSpacing = 0.6.sp),
+    labelMedium = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.2.sp),
 )
 
 @Composable

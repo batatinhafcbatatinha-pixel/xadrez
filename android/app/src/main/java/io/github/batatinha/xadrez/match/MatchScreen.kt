@@ -210,7 +210,11 @@ fun ClockPill(ms: Long, active: Boolean) {
         else -> Cores.TextoSuave
     }
     val s = (ms + 999) / 1000
-    val text = if (ms < 10_000) "0:%02d.%d".format(ms / 1000, (ms % 1000) / 100) else "%d:%02d".format(s / 60, s % 60)
+    val text = when {
+        ms < 10_000 -> "0:%02d.%d".format(ms / 1000, (ms % 1000) / 100)
+        s >= 3600 -> "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+        else -> "%d:%02d".format(s / 60, s % 60)
+    }
     Box(
         Modifier.alpha(if (active && low) pulse else 1f).background(bg, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
     ) {

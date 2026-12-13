@@ -244,7 +244,7 @@ private fun SessionEnd(vm: PuzzleViewModel, ui: PuzzleUi, onExit: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Text("Sessão completa!", style = MaterialTheme.typography.displayLarge, color = Cores.Amarelo)
+            Text("Sessão completa", style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard("ACERTOS", "${ui.sessionCorrect}/${PuzzleViewModel.SESSION_SIZE}", Cores.Verde, Modifier.weight(1f))
                 StatCard("RATING", "${ui.rating}", Cores.Azul, Modifier.weight(1f))
@@ -260,12 +260,10 @@ private fun SessionEnd(vm: PuzzleViewModel, ui: PuzzleUi, onExit: () -> Unit) {
 @Composable
 private fun StatCard(label: String, value: String, color: Color, modifier: Modifier) {
     Column(
-        modifier.background(color, RoundedCornerShape(16.dp)).padding(3.dp),
+        modifier.background(Cores.Superficie, RoundedCornerShape(14.dp)).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White, modifier = Modifier.padding(4.dp))
-        Box(Modifier.fillMaxWidth().background(Cores.Fundo, RoundedCornerShape(13.dp)).padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
-        }
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave)
     }
 }

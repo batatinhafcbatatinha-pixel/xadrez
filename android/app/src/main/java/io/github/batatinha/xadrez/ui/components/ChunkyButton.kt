@@ -26,7 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
-private val Profundidade = 4.dp
+private val Profundidade = 3.dp
 
 /** Botão "fofo": borda inferior escura que afunda ao apertar. */
 @Composable
@@ -43,7 +43,7 @@ fun ChunkyButton(
     val drop by animateDpAsState(if (pressed && enabled) Profundidade else 0.dp, tween(60), label = "afundar")
     val face = if (enabled) color else Color(0xFF37464F)
     val lip = lerp(face, Color.Black, 0.25f)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         modifier
             .height(52.dp + Profundidade)

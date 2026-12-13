@@ -59,7 +59,7 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
                 drawLine(Cores.TextoSuave, Offset(size.width * 0.2f, size.height / 2), Offset(size.width * 0.7f, size.height), 8f, StrokeCap.Round)
             }
             Spacer(Modifier.width(8.dp))
-            Text("Temas", style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
+            Text("Temas", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
         }
         BoardThemes.all.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -72,11 +72,11 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
 
 @Composable
 private fun ThemeCard(theme: BoardTheme, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val s by animateFloatAsState(if (selected) 1f else 0.95f, spring(dampingRatio = 0.5f), label = "tema")
+    val s by animateFloatAsState(if (selected) 1f else 0.97f, spring(dampingRatio = 0.5f), label = "tema")
     Column(
         modifier.scale(s)
-            .border(4.dp, if (selected) Cores.Verde else Cores.Borda, RoundedCornerShape(22.dp))
-            .background(Cores.Superficie, RoundedCornerShape(22.dp))
+            .border(2.dp, if (selected) Cores.Verde else Color.Transparent, RoundedCornerShape(16.dp))
+            .background(Cores.Superficie, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
