@@ -60,14 +60,18 @@ because other builds were running on the machine; the table shows the median of 
 `BoardController`, `PieceAnimator`, `BoardFeel` and `Cues` were also compiled against the new rules
 code and their unit tests (`PieceAnimatorTest`, `BoardFeelTest`, `CuesTest`, 15 tests) pass.
 
+Afterwards the full Gradle suite was run on the change (JDK 21):
+`./gradlew :app:testDebugUnitTest` passes all 106 tests, including `BoardControllerTest`,
+`BotBrainTest` and `LocalGameViewModelTest`. The 11 `VariantEngineTest` tests were skipped by their
+own `assumeTrue` because the Fairy-Stockfish binary is not built on this machine.
+`./gradlew :app:assembleRelease` (R8 minify + resource shrinking) succeeds. The APK has no
+Stockfish binaries because `jniLibs/` is not built here.
+
 ### Not measured / not changed
 
 - **On-device numbers.** These are HotSpot numbers on a desktop CPU; ART on a phone is slower in
   absolute terms, so the per-move savings on the main thread should be larger there, but they were
-  not measured. A full `./gradlew testDebugUnitTest` / APK build was not run: the machine had
-  ~200-550 MB of free RAM at the time (the Gradle setup uses `-Xmx3g`). `BoardControllerTest`,
-  `BotBrainTest`, `LocalGameViewModelTest` etc. need Android/`kotlinx-coroutines-test` and were not
-  run here.
+  not measured.
 - **UI idle CPU.** `ChessBoard` keeps a `rememberInfiniteTransition` (check pulse) and `ClockPill`
   another (low-time pulse) running even when there is no check / plenty of time. Their value is
   only read when needed, so they do not cause redraws, but they keep the frame clock ticking while
