@@ -5,7 +5,8 @@
         android:name=".XadrezApp"
         android:extractNativeLibs="true"
         android:label="Xadrez"
-        android:icon="@android:drawable/sym_def_app_icon"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Xadrez">
         <activity
             android:name=".MainActivity"
