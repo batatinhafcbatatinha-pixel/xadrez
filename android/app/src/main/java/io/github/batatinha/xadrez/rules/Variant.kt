@@ -42,6 +42,9 @@ data class Variant(
 
     fun inBounds(file: Int, rank: Int) = file in 0 until files && rank in 0 until ranks
 
+    /** Board squares of this variant, from a1 on (computed once, not on every call). */
+    val squares: List<Square> = (0 until ranks).flatMap { r -> (0 until files).map { f -> Square.of(f, r) } }
+
     override fun toString() = id
 }
 

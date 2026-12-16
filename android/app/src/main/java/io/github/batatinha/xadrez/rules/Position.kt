@@ -31,13 +31,16 @@ class Position(
     fun checksBy(side: Side) = if (side == Side.WHITE) checksGiven.first else checksGiven.second
 
     /** Casas do tabuleiro desta variante. */
-    val squares: List<Square> get() = boardSquares(variant)
+    val squares: List<Square> get() = variant.squares
 
     /** Cópia do tabuleiro para quem precisa montar uma nova posição. */
     internal fun boardCopy(): Array<Piece?> = board.copyOf()
 
+    // Positions are immutable, so the key is computed once (Game compares the whole history on every move).
+    private var repKey: String? = null
+
     /** FEN sem relógios: identifica a posição para repetição. */
-    fun repetitionKey(): String = toFen().split(' ').dropLast(2).joinToString(" ")
+    fun repetitionKey(): String = repKey ?: toFen().split(' ').dropLast(2).joinToString(" ").also { repKey = it }
 
     fun toFen(): String {
         val sb = StringBuilder()
@@ -88,8 +91,7 @@ class Position(
     override fun toString() = toFen()
 
     companion object {
-        fun boardSquares(v: Variant): List<Square> =
-            (0 until v.ranks).flatMap { r -> (0 until v.files).map { f -> Square.of(f, r) } }
+        fun boardSquares(v: Variant): List<Square> = v.squares
 
         fun fromFen(fen: String, variant: Variant = Variants.STANDARD): Position {
             val parts = fen.trim().split(Regex("\\s+"))
