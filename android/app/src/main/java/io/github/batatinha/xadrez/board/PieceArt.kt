@@ -140,6 +140,12 @@ fun DrawScope.drawPiece(piece: Piece, center: Offset, size: Float, colors: Piece
         translate(center.x - size / 2, center.y - size / 2)
         scale(size, size, Offset.Zero)
     }) {
+        // contorno por baixo de tudo (só metade da largura aparece, por fora)
+        colors.outline?.let { o ->
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.05f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            drawPath(path, o, alpha = alpha, style = stroke)
+            translate(0f, 0.06f) { drawPath(path, o, alpha = alpha, style = stroke) }
+        }
         // Lábio de sombra: a mesma forma, deslocada para baixo
         translate(0f, 0.06f) { drawPath(path, colors.shade, alpha = alpha) }
         drawPath(path, colors.body, alpha = alpha)

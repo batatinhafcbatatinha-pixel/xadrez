@@ -2,7 +2,8 @@ package io.github.batatinha.xadrez.board
 
 import androidx.compose.ui.graphics.Color
 
-data class PieceColors(val body: Color, val shade: Color, val highlight: Color, val detail: Color)
+/** [outline]: contorno opcional, para a peça clara não sumir na casa clara. */
+data class PieceColors(val body: Color, val shade: Color, val highlight: Color, val detail: Color, val outline: Color? = null)
 
 data class BoardTheme(
     val id: String,
@@ -43,7 +44,7 @@ object BoardThemes {
         lastMove = Color(0x66FFE14D), selected = Color(0x80FFE14D),
         dot = Color(0x66355A1E), captureRing = Color(0x80355A1E), hover = Color(0x40FFFFFF),
         check = Color(0xFFFF4B4B), background = Color(0xFF131F24),
-        whitePiece = PieceColors(Color(0xFFFFFFFF), Color(0xFFC3D3AE), Color(0xAAFFFFFF), Color(0xFF8DA36F)),
+        whitePiece = PieceColors(Color(0xFFFFFFFF), Color(0xFFA9BE8E), Color(0xAAFFFFFF), Color(0xFF6E8752), Color(0xFF3F5A2C)),
         blackPiece = PieceColors(Color(0xFF3F6A2A), Color(0xFF26431A), Color(0x40FFFFFF), Color(0xFF1C3212)),
     )
 
@@ -53,7 +54,7 @@ object BoardThemes {
         lastMove = Color(0x6680D8FF), selected = Color(0x8080D8FF),
         dot = Color(0x66A0527A), captureRing = Color(0x80A0527A), hover = Color(0x40FFFFFF),
         check = Color(0xFFFF4B4B), background = Color(0xFF131F24),
-        whitePiece = PieceColors(Color(0xFFFFFFFF), Color(0xFFE5C3D5), Color(0xAAFFFFFF), Color(0xFFC79AB3)),
+        whitePiece = PieceColors(Color(0xFFFFFFFF), Color(0xFFD9AFC5), Color(0xAAFFFFFF), Color(0xFFB07A95), Color(0xFF8A5274)),
         blackPiece = PieceColors(Color(0xFF8A63C2), Color(0xFF5E3F92), Color(0x50FFFFFF), Color(0xFF452C70)),
     )
 
@@ -63,7 +64,7 @@ object BoardThemes {
         lastMove = Color(0x66FFF06B), selected = Color(0x80FFF06B),
         dot = Color(0x665A3B22), captureRing = Color(0x805A3B22), hover = Color(0x40FFFFFF),
         check = Color(0xFFFF4B4B), background = Color(0xFF131F24),
-        whitePiece = PieceColors(Color(0xFFFFF8EC), Color(0xFFD2BA98), Color(0xAAFFFFFF), Color(0xFFAE9473)),
+        whitePiece = PieceColors(Color(0xFFFFF8EC), Color(0xFFC9AD86), Color(0xAAFFFFFF), Color(0xFF9A7D59), Color(0xFF5E4428)),
         blackPiece = PieceColors(Color(0xFF5E3D24), Color(0xFF3B2614), Color(0x40FFFFFF), Color(0xFF2A1A0D)),
     )
 
