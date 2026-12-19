@@ -1,6 +1,8 @@
 package io.github.batatinha.xadrez
 
 import android.content.Context
+import io.github.batatinha.xadrez.coach.CoachLevels
+import io.github.batatinha.xadrez.coach.Coaches
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,4 +44,18 @@ class Prefs(context: Context) {
     var lastTime: String
         get() = sp.getString("tempo", "10+0") ?: "10+0"
         set(v) = sp.edit().putString("tempo", v).apply()
+
+    /** Último treinador e nível usados no modo Treinador. */
+    var coachId: String
+        get() = sp.getString("treinador", Coaches.all.first().id) ?: Coaches.all.first().id
+        set(v) = sp.edit().putString("treinador", v).apply()
+
+    var coachLevel: Int
+        get() = sp.getInt("treinador_nivel", CoachLevels.all.first().elo)
+        set(v) = sp.edit().putInt("treinador_nivel", v).apply()
+
+    /** Se a voz do treinador (TTS) está ligada. */
+    var coachVoiceEnabled: Boolean
+        get() = sp.getBoolean("treinador_voz", true)
+        set(v) = sp.edit().putBoolean("treinador_voz", v).apply()
 }

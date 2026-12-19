@@ -14,6 +14,7 @@ A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e cód
 ## O que tem
 
 - **Bots com personalidade**: 6 adversários do nível 400 ao 2000, cada um com rosto, humor e falas próprias. Vencer um libera o próximo.
+- **Treinador**: jogue contra um dos quatro treinadores (Seu Gambito, Téo Tática, Mestra Íris e Léo Lance) em 6 níveis de 400 a 2000. Cada lance seu é comentado em tempo real: elogios para lances precisos, correções de imprecisões, erros e vacilos, com dica progressiva (primeiro a peça, depois o lance), desfazer, desistir e voz em português (TTS) com opção de mudo.
 - **Puzzles**: ~3.700 problemas do banco do Lichess, com combo, dica e rating.
 - **Modos malucos**, contra bot ou em duelo:
   - **Chess960**: peças de trás embaralhadas.

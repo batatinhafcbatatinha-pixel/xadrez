@@ -30,6 +30,11 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.bots.Bots
+import io.github.batatinha.xadrez.coach.CoachLevels
+import io.github.batatinha.xadrez.coach.CoachScreen
+import io.github.batatinha.xadrez.coach.CoachSetupScreen
+import io.github.batatinha.xadrez.coach.CoachViewModel
+import io.github.batatinha.xadrez.coach.Coaches
 import io.github.batatinha.xadrez.game.LocalGameScreen
 import io.github.batatinha.xadrez.home.HomeScreen
 import io.github.batatinha.xadrez.match.MatchScreen
@@ -54,6 +59,8 @@ sealed interface Screen {
     data object Crazy : Screen
     data class VariantSetup(val variant: String) : Screen
     data class Match(val botId: String, val side: Side, val time: String, val serial: Int, val variant: String = Variants.STANDARD.id) : Screen
+    data object CoachSetup : Screen
+    data class Coach(val coachId: String, val elo: Int, val side: Side, val time: String, val serial: Int) : Screen
 
     fun encode(): String = when (this) {
         Home -> "home"
@@ -63,6 +70,8 @@ sealed interface Screen {
         Crazy -> "malucos"
         is VariantSetup -> "variante:$variant"
         is Match -> "partida:$botId:${side.name}:$time:$serial:$variant"
+        CoachSetup -> "treinador"
+        is Coach -> "treino:$coachId:$elo:${side.name}:$time:$serial"
     }
 
     companion object {
@@ -75,6 +84,8 @@ sealed interface Screen {
                 "malucos" -> Crazy
                 "variante" -> VariantSetup(p[1])
                 "partida" -> Match(p[1], Side.valueOf(p[2]), p[3], p[4].toInt(), p.getOrNull(5) ?: Variants.STANDARD.id)
+                "treinador" -> CoachSetup
+                "treino" -> Coach(p[1], p[2].toInt(), Side.valueOf(p[3]), p[4], p[5].toInt())
                 else -> Home
             }
         }
@@ -133,6 +144,7 @@ private fun App(app: XadrezApp) {
                     onLocal = { go(Screen.Local()) },
                     onThemes = { go(Screen.Themes) },
                     onCrazy = { go(Screen.Crazy) },
+                    onCoach = { go(Screen.CoachSetup) },
                 )
                 Screen.Puzzles -> {
                     val vm: PuzzleViewModel = viewModel(rememberScreenOwner("puzzles"), factory = remember { factory { PuzzleViewModel(app.puzzles, app.prefs) } })
@@ -161,6 +173,35 @@ private fun App(app: XadrezApp) {
                     )
                     val exit = if (s.variant == Variants.STANDARD.id) home else ({ go(Screen.VariantSetup(s.variant)) })
                     MatchScreen(vm, theme, onExit = exit, onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) })
+                }
+                Screen.CoachSetup -> CoachSetupScreen(
+                    prefs = app.prefs,
+                    onPlay = { coach, level, side, time -> go(Screen.Coach(coach.id, level.elo, side, time.encode(), 0)) },
+                    onBack = home,
+                )
+                is Screen.Coach -> {
+                    val vm: CoachViewModel = viewModel(
+                        rememberScreenOwner(s.encode()),
+                        factory = remember(s) {
+                            factory {
+                                CoachViewModel(
+                                    coach = Coaches.byId(s.coachId),
+                                    level = CoachLevels.byElo(s.elo),
+                                    playerSide = s.side,
+                                    time = TimeControl.decode(s.time),
+                                    engine = app.engine,
+                                    voiceEnabled = app.prefs.coachVoiceEnabled,
+                                    onVoiceChanged = { app.prefs.coachVoiceEnabled = it },
+                                )
+                            }
+                        },
+                    )
+                    CoachScreen(
+                        vm, theme,
+                        onExit = home,
+                        onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) },
+                        onHome = home,
+                    )
                 }
             }
         }

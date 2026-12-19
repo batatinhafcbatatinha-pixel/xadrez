@@ -11,6 +11,7 @@ import io.github.batatinha.xadrez.rules.Move
 import io.github.batatinha.xadrez.rules.Position
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.san
+import io.github.batatinha.xadrez.rules.toPortugueseSan
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,11 +36,6 @@ data class PuzzleUi(
     val answerSan: String?,
     val serial: Int,
 )
-
-/** Notação em português: C cavalo, B bispo, T torre, D dama, R rei. */
-fun String.toPortugueseSan(): String = map {
-    when (it) { 'N' -> 'C'; 'R' -> 'T'; 'Q' -> 'D'; 'K' -> 'R'; else -> it }
-}.joinToString("")
 
 class PuzzleViewModel(private val repo: PuzzleRepository, private val prefs: Prefs) : ViewModel() {
     val effects = EffectsLayerState()

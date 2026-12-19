@@ -1,5 +1,10 @@
 package io.github.batatinha.xadrez.rules
 
+/** Notação em português: C cavalo, B bispo, T torre, D dama, R rei. */
+fun String.toPortugueseSan(): String = map {
+    when (it) { 'N' -> 'C'; 'R' -> 'T'; 'Q' -> 'D'; 'K' -> 'R'; else -> it }
+}.joinToString("")
+
 /** Notação algébrica curta (SAN) de um lance legal nesta posição. */
 fun Position.san(move: Move): String {
     val sb = StringBuilder()

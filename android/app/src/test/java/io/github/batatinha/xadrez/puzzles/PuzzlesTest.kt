@@ -4,6 +4,7 @@ import io.github.batatinha.xadrez.rules.Move
 import io.github.batatinha.xadrez.rules.Position
 import io.github.batatinha.xadrez.rules.legalMoves
 import io.github.batatinha.xadrez.rules.play
+import io.github.batatinha.xadrez.rules.toPortugueseSan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val Profundidade = 3.dp
@@ -37,6 +38,7 @@ fun ChunkyButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     textColor: Color = Color.White,
+    horizontalPadding: Dp = 16.dp,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -62,7 +64,7 @@ fun ChunkyButton(
     ) {
         Box(Modifier.fillMaxWidth().height(52.dp).offset(y = Profundidade).background(lip, shape))
         Box(
-            Modifier.fillMaxWidth().height(52.dp).offset(y = drop).background(face, shape).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(52.dp).offset(y = drop).background(face, shape).padding(horizontal = horizontalPadding),
             contentAlignment = Alignment.Center,
         ) {
             Text(text.uppercase(), color = if (enabled) textColor else Color(0xFF8FA3AD), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)

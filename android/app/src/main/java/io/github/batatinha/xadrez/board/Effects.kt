@@ -119,6 +119,11 @@ class EffectsLayerState(private val rng: Random = Random.Default) {
         items += MarkFx(at, now, kind)
     }
 
+    /** Remove os selos de feedback/dica sem mexer nas capturas em andamento. */
+    fun clearMarks() {
+        items.removeAll { it is MarkFx }
+    }
+
     /** Deslocamento horizontal da tela no momento épico, em casas. */
     val shake: Float
         get() {

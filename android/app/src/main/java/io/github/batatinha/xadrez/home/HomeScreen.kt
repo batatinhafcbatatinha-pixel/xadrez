@@ -88,6 +88,7 @@ fun HomeScreen(
     onLocal: () -> Unit,
     onThemes: () -> Unit,
     onCrazy: () -> Unit = {},
+    onCoach: () -> Unit = {},
 ) {
     val unlocked by prefs.unlocked.collectAsState()
     val beaten by prefs.beaten.collectAsState()
@@ -154,6 +155,8 @@ fun HomeScreen(
             ModeRow("Temas", theme.name, Cores.Roxo, PieceType.BISHOP, onThemes)
             Divider()
             ModeRow("Modos malucos", "Chess960, crazyhouse, atômico e mais", Cores.Vermelho, PieceType.QUEEN, onCrazy)
+            Divider()
+            ModeRow("Treinador", "Partida comentada com dicas e voz", Cores.Verde, PieceType.KING, onCoach)
         }
         Spacer(Modifier.height(8.dp))
     }

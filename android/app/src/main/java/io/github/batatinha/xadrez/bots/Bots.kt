@@ -18,7 +18,7 @@ enum class BotEvent(val mood: Mood) {
     IDLE(Mood.NEUTRAL),
 }
 
-enum class Accessory { DOG_EARS, GRANNY, CAP, TEACHER, BARON, MADAME }
+enum class Accessory { DOG_EARS, GRANNY, CAP, TEACHER, BARON, MADAME, BERET, HEADSET }
 
 /** Como o bot escolhe entre os lances bons: bônus em centipeões por tipo de lance. */
 data class BotStyle(

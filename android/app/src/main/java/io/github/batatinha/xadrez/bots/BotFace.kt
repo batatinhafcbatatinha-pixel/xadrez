@@ -51,7 +51,19 @@ private val Tinta = Color(0xFF2A1F1A)
 
 /** Rosto do bot, desenhado em vetor, com piscadas e "pulo" a cada mudança de humor. */
 @Composable
-fun BotFace(bot: Bot, mood: Mood, modifier: Modifier = Modifier, size: Dp = 72.dp) {
+fun BotFace(bot: Bot, mood: Mood, modifier: Modifier = Modifier, size: Dp = 72.dp) =
+    PersonaFace(bot.face, bot.accent, bot.accessory, mood, modifier, size)
+
+/** Rosto genérico (bots e treinadores): rosto, cor de destaque e acessório. */
+@Composable
+fun PersonaFace(
+    face: Color,
+    accent: Color,
+    accessory: Accessory,
+    mood: Mood,
+    modifier: Modifier = Modifier,
+    size: Dp = 72.dp,
+) {
     val bounce = remember { Animatable(1f) }
     val blink = remember { Animatable(0f) }
     LaunchedEffect(mood) {
@@ -65,30 +77,33 @@ fun BotFace(bot: Bot, mood: Mood, modifier: Modifier = Modifier, size: Dp = 72.d
         }
     }
     Canvas(modifier.size(size).graphicsLayer { scaleX = bounce.value; scaleY = 2f - bounce.value }) {
-        scale(this.size.width, this.size.height, Offset.Zero) { drawFace(bot, mood, blink.value) }
+        scale(this.size.width, this.size.height, Offset.Zero) { drawFace(face, accent, accessory, mood, blink.value) }
     }
 }
 
-private fun DrawScope.drawFace(bot: Bot, mood: Mood, blink: Float) {
-    val face = bot.face
+private fun DrawScope.drawFace(face: Color, accent: Color, accessory: Accessory, mood: Mood, blink: Float) {
     val shade = lerp(face, Color.Black, 0.22f)
     // acessórios atrás da cabeça
-    when (bot.accessory) {
+    when (accessory) {
         Accessory.DOG_EARS -> {
-            drawOval(bot.accent, Offset(0.02f, 0.18f), Size(0.24f, 0.5f))
-            drawOval(bot.accent, Offset(0.74f, 0.18f), Size(0.24f, 0.5f))
+            drawOval(accent, Offset(0.02f, 0.18f), Size(0.24f, 0.5f))
+            drawOval(accent, Offset(0.74f, 0.18f), Size(0.24f, 0.5f))
         }
-        Accessory.GRANNY -> drawCircle(bot.accent, 0.17f, Offset(0.5f, 0.13f))
+        Accessory.GRANNY -> drawCircle(accent, 0.17f, Offset(0.5f, 0.13f))
         Accessory.TEACHER -> drawCircle(Color(0xFF3B2418), 0.15f, Offset(0.5f, 0.12f))
+        Accessory.BERET -> drawCircle(Color(0xFF2B1D18), 0.2f, Offset(0.5f, 0.14f))
+        Accessory.HEADSET -> Unit
         else -> Unit
     }
     // cabeça com "lábio" de sombra
     drawCircle(shade, 0.38f, Offset(0.5f, 0.57f))
     drawCircle(face, 0.38f, Offset(0.5f, 0.53f))
-    when (bot.accessory) {
-        Accessory.GRANNY -> drawArc(bot.accent, 180f, 180f, true, Offset(0.13f, 0.16f), Size(0.74f, 0.42f))
+    when (accessory) {
+        Accessory.GRANNY -> drawArc(accent, 180f, 180f, true, Offset(0.13f, 0.16f), Size(0.74f, 0.42f))
         Accessory.TEACHER -> drawArc(Color(0xFF3B2418), 180f, 180f, true, Offset(0.12f, 0.15f), Size(0.76f, 0.4f))
         Accessory.DOG_EARS -> drawOval(lerp(face, Color.White, 0.45f), Offset(0.3f, 0.55f), Size(0.4f, 0.3f))
+        Accessory.BERET -> drawArc(Color(0xFF2B1D18), 180f, 180f, true, Offset(0.14f, 0.15f), Size(0.72f, 0.36f))
+        Accessory.HEADSET -> drawArc(Color(0xFF3A2A20), 180f, 180f, true, Offset(0.15f, 0.15f), Size(0.7f, 0.35f))
         else -> Unit
     }
     // bochechas
@@ -138,11 +153,11 @@ private fun DrawScope.drawFace(bot: Bot, mood: Mood, blink: Float) {
         else -> Unit
     }
     // nariz do filhote
-    if (bot.accessory == Accessory.DOG_EARS) drawOval(Tinta, Offset(0.45f, 0.6f), Size(0.1f, 0.07f))
+    if (accessory == Accessory.DOG_EARS) drawOval(Tinta, Offset(0.45f, 0.6f), Size(0.1f, 0.07f))
 
     // boca
     val mouth = Offset(0.5f, 0.73f)
-    val lips = if (bot.accessory == Accessory.MADAME) Color(0xFFD7263D) else Tinta
+    val lips = if (accessory == Accessory.MADAME) Color(0xFFD7263D) else Tinta
     when (mood) {
         Mood.HAPPY -> {
             drawArc(Color(0xFF7A1F2B), 0f, 180f, true, Offset(mouth.x - 0.11f, mouth.y - 0.07f), Size(0.22f, 0.15f))
@@ -156,23 +171,23 @@ private fun DrawScope.drawFace(bot: Bot, mood: Mood, blink: Float) {
     }
 
     // acessórios na frente
-    when (bot.accessory) {
+    when (accessory) {
         Accessory.GRANNY -> {
             for (x in listOf(0.36f, 0.64f)) drawCircle(Color(0xFF8C6E5A), 0.09f, Offset(x, eyeY), style = Stroke(0.02f))
             drawLine(Color(0xFF8C6E5A), Offset(0.45f, eyeY), Offset(0.55f, eyeY), 0.02f)
         }
         Accessory.TEACHER -> {
-            for (x in listOf(0.36f, 0.64f)) drawRoundRect(bot.accent, Offset(x - 0.09f, eyeY - 0.07f), Size(0.18f, 0.14f), CornerRadius(0.03f), style = Stroke(0.022f))
-            drawLine(bot.accent, Offset(0.45f, eyeY), Offset(0.55f, eyeY), 0.022f)
+            for (x in listOf(0.36f, 0.64f)) drawRoundRect(accent, Offset(x - 0.09f, eyeY - 0.07f), Size(0.18f, 0.14f), CornerRadius(0.03f), style = Stroke(0.022f))
+            drawLine(accent, Offset(0.45f, eyeY), Offset(0.55f, eyeY), 0.022f)
         }
         Accessory.CAP -> {
-            drawArc(bot.accent, 180f, 180f, true, Offset(0.13f, 0.12f), Size(0.74f, 0.44f))
-            drawRoundRect(lerp(bot.accent, Color.Black, 0.2f), Offset(0.42f, 0.3f), Size(0.5f, 0.07f), CornerRadius(0.035f))
+            drawArc(accent, 180f, 180f, true, Offset(0.13f, 0.12f), Size(0.74f, 0.44f))
+            drawRoundRect(lerp(accent, Color.Black, 0.2f), Offset(0.42f, 0.3f), Size(0.5f, 0.07f), CornerRadius(0.035f))
             drawCircle(Color.White, 0.04f, Offset(0.5f, 0.2f))
         }
         Accessory.BARON -> {
-            drawRoundRect(bot.accent, Offset(0.26f, 0.0f), Size(0.48f, 0.24f), CornerRadius(0.03f))
-            drawRoundRect(lerp(bot.accent, Color.Black, 0.25f), Offset(0.16f, 0.21f), Size(0.68f, 0.06f), CornerRadius(0.03f))
+            drawRoundRect(accent, Offset(0.26f, 0.0f), Size(0.48f, 0.24f), CornerRadius(0.03f))
+            drawRoundRect(lerp(accent, Color.Black, 0.25f), Offset(0.16f, 0.21f), Size(0.68f, 0.06f), CornerRadius(0.03f))
             drawRect(Cores.Amarelo, Offset(0.26f, 0.15f), Size(0.48f, 0.04f))
             drawCircle(Cores.Amarelo, 0.085f, Offset(0.64f, eyeY), style = Stroke(0.018f))
             drawLine(Cores.Amarelo, Offset(0.71f, eyeY + 0.04f), Offset(0.76f, 0.8f), 0.01f)
@@ -186,9 +201,21 @@ private fun DrawScope.drawFace(bot: Bot, mood: Mood, blink: Float) {
             drawPath(m, Color(0xFF5A3A26))
         }
         Accessory.MADAME -> {
-            drawOval(bot.accent, Offset(0.02f, 0.14f), Size(0.96f, 0.16f))
-            drawArc(bot.accent, 180f, 180f, true, Offset(0.22f, 0.02f), Size(0.56f, 0.34f))
+            drawOval(accent, Offset(0.02f, 0.14f), Size(0.96f, 0.16f))
+            drawArc(accent, 180f, 180f, true, Offset(0.22f, 0.02f), Size(0.56f, 0.34f))
             drawRect(Color(0xFFD7263D), Offset(0.24f, 0.14f), Size(0.52f, 0.035f))
+        }
+        Accessory.BERET -> {
+            drawOval(accent, Offset(0.07f, 0.07f), Size(0.86f, 0.25f))
+            drawRoundRect(lerp(accent, Color.Black, 0.28f), Offset(0.24f, 0.22f), Size(0.52f, 0.045f), CornerRadius(0.02f))
+            drawLine(lerp(accent, Color.Black, 0.15f), Offset(0.52f, 0.08f), Offset(0.57f, 0.025f), 0.025f, StrokeCap.Round)
+        }
+        Accessory.HEADSET -> {
+            drawArc(accent, 190f, 160f, false, Offset(0.12f, 0.12f), Size(0.76f, 0.78f), style = Stroke(0.075f, cap = StrokeCap.Round))
+            drawRoundRect(accent, Offset(0.06f, 0.40f), Size(0.12f, 0.22f), CornerRadius(0.05f))
+            drawRoundRect(accent, Offset(0.82f, 0.40f), Size(0.12f, 0.22f), CornerRadius(0.05f))
+            drawLine(accent, Offset(0.87f, 0.62f), Offset(0.70f, 0.79f), 0.045f, StrokeCap.Round)
+            drawCircle(accent, 0.045f, Offset(0.68f, 0.81f))
         }
         else -> Unit
     }
