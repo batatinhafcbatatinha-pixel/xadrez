@@ -3,6 +3,7 @@ package io.github.batatinha.xadrez.match
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.batatinha.xadrez.Prefs
+import io.github.batatinha.xadrez.coach.ReviewSession
 import io.github.batatinha.xadrez.board.BoardController
 import io.github.batatinha.xadrez.board.BoardFeel
 import io.github.batatinha.xadrez.bots.Bot
@@ -10,6 +11,8 @@ import io.github.batatinha.xadrez.bots.BotBrain
 import io.github.batatinha.xadrez.bots.BotEvent
 import io.github.batatinha.xadrez.bots.Bots
 import io.github.batatinha.xadrez.bots.Mood
+import io.github.batatinha.xadrez.bots.reaction
+import io.github.batatinha.xadrez.bots.Temperament
 import io.github.batatinha.xadrez.engine.ChessEngine
 import io.github.batatinha.xadrez.engine.EngineRouter
 import io.github.batatinha.xadrez.rules.Game
@@ -29,7 +32,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-data class BotSpeech(val text: String, val serial: Int)
+data class BotSpeech(val text: String, val serial: Int, val capture: Boolean = false)
 
 data class Clocks(val whiteMs: Long, val blackMs: Long) {
     fun of(side: Side) = if (side == Side.WHITE) whiteMs else blackMs
@@ -45,9 +48,16 @@ class MatchViewModel(
 ) : ViewModel() {
     val botSide = playerSide.other
     val controller = BoardController(Game.of(variant), setOf(playerSide))
+    internal val review = ReviewSession(viewModelScope, controller.game, playerSide, engine)
     private val brain = BotBrain(engine)
+    var voiceEnabled: Boolean
+        get() = prefs.botVoiceEnabled
+        set(value) { prefs.botVoiceEnabled = value }
+
     private var serial = 0
-    private var lastSpokenMs = 0L
+    private var lastSpoken = kotlin.time.TimeSource.Monotonic.markNow()
+    private var idleJob: Job? = null
+    private val lastPhrase = mutableMapOf<BotEvent, String>()
 
     private val _speech = MutableStateFlow(BotSpeech(bot.lines.getValue(BotEvent.START).random(), 0))
     val speech: StateFlow<BotSpeech> = _speech.asStateFlow()
@@ -72,24 +82,39 @@ class MatchViewModel(
         controller.onGameChanged = ::onChanged
         viewModelScope.launch {
             (engine as? EngineRouter)?.warmUp(controller.game.variant)
-            if (controller.game.position.sideToMove == botSide) scheduleBot()
+            if (controller.game.position.sideToMove == botSide) scheduleBot() else waitForPlayer()
         }
         if (!time.unlimited) startClock()
     }
 
     private fun say(event: BotEvent, force: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (!force && event == BotEvent.IDLE && now - lastSpokenMs < 6000) return
+        _mood.value = bot.reaction(event)
+        val capture = event == BotEvent.BOT_CAPTURES || event == BotEvent.BOT_LOSES_PIECE ||
+            event == BotEvent.BOT_LOSES_QUEEN
+        if (!force && lastSpoken.elapsedNow().inWholeMilliseconds < bot.temperament.pauseMs) return
         val options = bot.lines[event] ?: return
-        val text = options.filter { it != _speech.value.text }.ifEmpty { options }.random()
-        _speech.value = BotSpeech(text, ++serial)
-        _mood.value = event.mood
-        lastSpokenMs = now
+        val text = options.filter { it != lastPhrase[event] }.ifEmpty { options }.random()
+        lastPhrase[event] = text
+        _speech.value = BotSpeech(text, ++serial, capture)
+        lastSpoken = kotlin.time.TimeSource.Monotonic.markNow()
+    }
+
+    /** No máximo uma observação por turno, apenas enquanto o jogador está pensando. */
+    private fun waitForPlayer() {
+        idleJob?.cancel()
+        idleJob = viewModelScope.launch {
+            delay(bot.temperament.patienceMs)
+            val game = controller.game
+            if (game.outcome == null && game.position.sideToMove == playerSide &&
+                (time.unlimited || _clocks.value.of(playerSide) > 15000)
+            ) say(BotEvent.IDLE)
+        }
     }
 
     private fun onChanged() {
+        idleJob?.cancel()
         val g = controller.game
-        g.history.lastOrNull()?.let(::react)
+        if (g.outcome == null) g.history.lastOrNull()?.let(::react)
         val last = g.history.lastOrNull()
         if (last != null && !time.unlimited && time.incrementMs > 0 && g.outcome == null) {
             val c = _clocks.value
@@ -99,18 +124,22 @@ class MatchViewModel(
             finish()
             return
         }
-        if (g.position.sideToMove == botSide) scheduleBot()
+        if (g.position.sideToMove == botSide) scheduleBot() else waitForPlayer()
     }
 
     private fun react(pm: PlayedMove) {
         val byBot = pm.moved.side == botSide
         when {
-            byBot && pm.captured != null -> if (pm.captured.type.value >= 3 || Random.nextBoolean()) say(BotEvent.BOT_CAPTURES) else _mood.value = Mood.HAPPY
-            !byBot && pm.captured?.type == PieceType.QUEEN -> say(BotEvent.BOT_LOSES_QUEEN, force = true)
-            !byBot && pm.captured != null -> say(BotEvent.BOT_LOSES_PIECE)
+            pm.captured != null -> {
+                val event = when {
+                    byBot -> BotEvent.BOT_CAPTURES
+                    pm.captured.type == PieceType.QUEEN -> BotEvent.BOT_LOSES_QUEEN
+                    else -> BotEvent.BOT_LOSES_PIECE
+                }
+                say(event, force = pm.captured.type != PieceType.PAWN || bot.temperament == Temperament.FIERY)
+            }
             byBot && pm.givesCheck -> say(BotEvent.BOT_CHECKS)
             !byBot && pm.givesCheck -> say(BotEvent.BOT_IN_CHECK)
-            !byBot && Random.nextFloat() < 0.18f -> say(BotEvent.IDLE)
             else -> if (_mood.value == Mood.THINKING) _mood.value = Mood.NEUTRAL
         }
     }
@@ -123,7 +152,9 @@ class MatchViewModel(
             val previousMood = _mood.value
             val started = System.currentTimeMillis()
             delay(150)
-            if (_mood.value == previousMood) _mood.value = Mood.THINKING
+            if (_mood.value == previousMood && controller.game.history.lastOrNull()?.captured == null) {
+                _mood.value = Mood.THINKING
+            }
             val (decision, lines) = brain.decide(bot, controller.game.position)
             val eval = decision.evalCp
             val before = lastBotEval
@@ -163,6 +194,7 @@ class MatchViewModel(
     }
 
     private fun finish() {
+        idleJob?.cancel()
         val o = controller.game.outcome ?: return
         if (_result.value != null) return
         botJob?.cancel()
@@ -196,6 +228,7 @@ class MatchViewModel(
         controller.onGameChanged = ::onChanged
         lastBotEval = null
         _mood.value = Mood.SMUG
+        waitForPlayer()
     }
 
     fun resign() {

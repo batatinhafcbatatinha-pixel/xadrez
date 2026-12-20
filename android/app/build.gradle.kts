@@ -34,6 +34,10 @@ android {
         compose = true
         buildConfig = false
     }
+    androidResources {
+        // RecordedVoice acessa os trechos diretamente pelo descritor do APK.
+        noCompress += "flac"
+    }
     packaging {
         // O Stockfish roda como executável: precisa ser extraído para nativeLibraryDir.
         jniLibs.useLegacyPackaging = true

@@ -1,6 +1,8 @@
 package io.github.batatinha.xadrez
 
 import android.content.Context
+import io.github.batatinha.xadrez.themes.CustomTheme
+import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.coach.CoachLevels
 import io.github.batatinha.xadrez.coach.Coaches
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +12,56 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Preferências e progresso, guardados localmente. */
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("xadrez", Context.MODE_PRIVATE)
+
+    private val _liveBar = MutableStateFlow(sp.getBoolean("barra_partida", false))
+    private val _reviewBar = MutableStateFlow(sp.getBoolean("barra_analise", true))
+    private val _liveGrades = MutableStateFlow(sp.getBoolean("notas_partida", false))
+    val liveBar = _liveBar.asStateFlow()
+    val reviewBar = _reviewBar.asStateFlow()
+    val liveGrades = _liveGrades.asStateFlow()
+
+    fun setLiveBar(on: Boolean) {
+        _liveBar.value = on
+        sp.edit().putBoolean("barra_partida", on).apply()
+    }
+
+    fun setReviewBar(on: Boolean) {
+        _reviewBar.value = on
+        sp.edit().putBoolean("barra_analise", on).apply()
+    }
+
+    fun setLiveGrades(on: Boolean) {
+        _liveGrades.value = on
+        sp.edit().putBoolean("notas_partida", on).apply()
+    }
+
+    var soberInterface: Boolean
+        get() = sp.getBoolean("interface_sobria", false)
+        set(value) = sp.edit().putBoolean("interface_sobria", value).apply()
+
+    private val _custom = MutableStateFlow(
+        sp.getStringSet("temas_custom", emptySet()).orEmpty().mapNotNull { CustomTheme.decode(it) }
+            .distinctBy { it.id }.sortedBy { it.name.lowercase() }
+    )
+    internal val custom = _custom.asStateFlow()
+
+    private fun updateThemes(items: List<CustomTheme>, selected: String) {
+        sp.edit().putStringSet("temas_custom", items.map { it.encode() }.toSet())
+            .putString("tema", selected).apply()
+        _custom.value = items.sortedBy { it.name.lowercase() }
+        _theme.value = selected
+    }
+
+    internal fun saveTheme(item: CustomTheme) {
+        require(CustomTheme.decode(item.encode()) == item)
+        updateThemes(_custom.value.filterNot { it.id == item.id } + item, item.id)
+    }
+
+    internal fun deleteTheme(id: String) {
+        if (_custom.value.none { it.id == id }) return
+        updateThemes(_custom.value.filterNot { it.id == id },
+            if (theme.value == id) BoardThemes.NOITE.id else theme.value)
+    }
 
     private val _theme = MutableStateFlow(sp.getString("tema", "noite") ?: "noite")
     val theme: StateFlow<String> = _theme.asStateFlow()
@@ -58,4 +110,8 @@ class Prefs(context: Context) {
     var coachVoiceEnabled: Boolean
         get() = sp.getBoolean("treinador_voz", true)
         set(v) = sp.edit().putBoolean("treinador_voz", v).apply()
+
+    var botVoiceEnabled: Boolean
+        get() = sp.getBoolean("voz_bots", true)
+        set(value) = sp.edit().putBoolean("voz_bots", value).apply()
 }

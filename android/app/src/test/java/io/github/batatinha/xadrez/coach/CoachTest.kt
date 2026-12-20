@@ -5,9 +5,12 @@ import io.github.batatinha.xadrez.engine.EngineLine
 import io.github.batatinha.xadrez.rules.Move
 import io.github.batatinha.xadrez.rules.PieceType
 import io.github.batatinha.xadrez.rules.Position
+import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.isInCheck
 import io.github.batatinha.xadrez.rules.play
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -35,8 +38,25 @@ class CoachesTest {
             assertTrue("${c.id} rate", c.speechRate in 0.5f..2f)
             assertTrue("${c.id} pitch", c.speechPitch in 0.5f..2f)
         }
+        assertEquals(CoachGender.FEMALE, Coaches.IRIS.gender)
+        assertEquals(CoachGender.MALE, Coaches.GAMBITO.gender)
+        assertEquals(CoachGender.MALE, Coaches.TEO.gender)
+        assertEquals(CoachGender.MALE, Coaches.LEO.gender)
         assertEquals(Coaches.GAMBITO, Coaches.byId("nao-existe"))
         assertEquals(Coaches.TEO, Coaches.byId("teo"))
+    }
+
+    @Test fun `falas do treinador nao entregam o lance certo durante a partida`() {
+        for (c in Coaches.all) {
+            for (event in listOf(CoachEvent.INACCURACY, CoachEvent.MISTAKE, CoachEvent.BLUNDER)) {
+                for (line in c.lines.getValue(event)) {
+                    assertFalse("${c.id}/$event ainda usa {melhor}: $line", "{melhor}" in line)
+                }
+            }
+            for (line in c.lines.getValue(CoachEvent.HINT_MOVE)) {
+                assertFalse("${c.id}/HINT_MOVE não pode dizer o lance: $line", "{lance}" in line)
+            }
+        }
     }
 
     @Test fun `niveis estao em ordem crescente e com forca progressiva`() {
@@ -153,7 +173,6 @@ class CoachJudgeTest {
         assertEquals(Mood.SHOCKED, moodFor(CoachEvent.CHECK_WARNING))
         assertEquals(Mood.SAD, moodFor(CoachEvent.LOSE))
         assertEquals(Mood.HAPPY, moodFor(CoachEvent.WIN))
-        assertEquals(Mood.NEUTRAL, moodFor(CoachEvent.UNDO))
         assertEquals(Mood.NEUTRAL, moodFor(CoachEvent.DRAW))
     }
 }
@@ -188,6 +207,17 @@ class CoachCommentaryTest {
         }
     }
 
+    @Test fun `esgota cada grupo antes de repetir mesmo entre ciclos`() {
+        for (coach in Coaches.all) {
+            val commentary = CoachCommentary(coach, Random(8))
+            for ((event, lines) in coach.lines) {
+                val draws = List(lines.size * 3) { commentary.line(event) }
+                draws.chunked(lines.size).forEach { assertEquals(lines.toSet(), it.toSet()) }
+                if (lines.size > 1) assertTrue(draws.zipWithNext().none { it.first == it.second })
+            }
+        }
+    }
+
     @Test fun `preenchimento troca todos os marcadores`() {
         val c = CoachCommentary(Coaches.GAMBITO)
         assertEquals("Cf3? Não: d4 em g1.", c.fill("{lance}? Não: {melhor} em {casa}.", vars))
@@ -198,7 +228,7 @@ class CoachCommentaryTest {
         val castlePos = Position.fromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
         val castle = CoachCommentary.hintDetail(castlePos, Move.parseUci("e1g1"))
         assertNotNull(castle)
-        assertTrue(castle!!.contains("roque"))
+        assertFalse(castle!!.contains("roque"))
 
         val capturePos = Position.fromFen("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2")
         val capture = CoachCommentary.hintDetail(capturePos, Move.parseUci("e4d5"))
@@ -219,5 +249,218 @@ class CoachCommentaryTest {
 
         val quiet = CoachCommentary.hintDetail(Position.START, Move.parseUci("e2e4"))
         assertNull(quiet)
+        val extra = CoachCommentary.hintExtra(Position.START, Move.parseUci("e2e4"))
+        assertNotNull(extra)
+        assertFalse(extra!!.contains("e4"))
+    }
+}
+
+class CoachVoicePickerTest {
+    @Test fun `detecta genero pelo nome e recursos da voz`() {
+        assertEquals(CoachGender.FEMALE, CoachVoicePicker.genderOf("pt-br-luciana"))
+        assertEquals(CoachGender.FEMALE, CoachVoicePicker.genderOf("voz", listOf("gender=female")))
+        assertEquals(CoachGender.MALE, CoachVoicePicker.genderOf("pt-br-ricardo"))
+        assertEquals(CoachGender.MALE, CoachVoicePicker.genderOf("voz", listOf("gender=male")))
+        assertNull(CoachVoicePicker.genderOf("pt-br-x-ptd-local"))
+    }
+
+    @Test fun `pontuacao prefere voz do genero certo local e de qualidade`() {
+        val match = CoachVoicePicker.score(400, local = true, regionBr = true, genderMatch = true)
+        val unknown = CoachVoicePicker.score(400, local = true, regionBr = true, genderMatch = null)
+        val wrong = CoachVoicePicker.score(500, local = true, regionBr = true, genderMatch = false)
+        assertTrue(match > unknown)
+        assertTrue(unknown > wrong)
+        assertTrue(
+            CoachVoicePicker.score(400, local = true, regionBr = true, genderMatch = null) >
+                CoachVoicePicker.score(400, local = false, regionBr = false, genderMatch = null),
+        )
+        assertTrue(
+            CoachVoicePicker.score(400, local = false, regionBr = true, genderMatch = null) >
+                CoachVoicePicker.score(400, local = false, regionBr = false, genderMatch = null),
+        )
+    }
+}
+
+class CoachReviewTest {
+    @Test fun `garfo inesperado e astuto apenas quando a defesa e dificil e o custo e baixo`() {
+        fun review(loss: Int, gap: Int): ReviewedMove = runBlocking {
+            val fen = "6k1/8/1r3r2/8/8/2N5/8/6K1 w - - 0 1"
+            CoachReviewer.analyze(fen, listOf(Move.parseUci("c3d5")), Side.WHITE,
+                analyze = { position, _ ->
+                    if (position == fen) listOf(engLine("c3e4", 0), engLine("c3d5", -loss))
+                    else listOf(engLine("f6f5", loss), engLine("b6b5", loss - gap))
+                }).moves.single()
+        }
+        assertEquals("!?", ReviewQuality.TRICKY.symbol)
+        assertEquals(ReviewQuality.TRICKY, review(35, 150).quality)
+        assertTrue(review(60, 150).comment.contains("ataque duplo"))
+        assertEquals(ReviewQuality.GOOD, review(35, 20).quality)
+        assertEquals(ReviewQuality.MISTAKE, review(120, 150).quality)
+    }
+
+    @Test fun `troca de cavalos com recaptura nao e sacrificio`() {
+        val pos = Position.fromFen("4k3/8/5p2/6n1/8/5N2/8/4K3 w - - 0 1")
+        assertFalse(CoachReviewer.losesMaterialBySacrifice(pos, Move.parseUci("f3g5"), Side.WHITE))
+    }
+
+    @Test fun `compara as linhas da mesma busca mesmo se a avaliacao seguinte oscilar`() {
+        val replies = listOf(
+            listOf(engLine("e2e4", 40)),
+            listOf(engLine("c7c5", 250), engLine("e7e5", 140)),
+            listOf(engLine("g1f3", 400)),
+        ).iterator()
+        val result = runBlocking {
+            CoachReviewer.analyze(Position.START.toFen(), listOf(Move.parseUci("e2e4"), Move.parseUci("e7e5")),
+                Side.BLACK, analyze = { _, _ -> replies.next() })
+        }
+        assertEquals(0, result.moves.first().lossCp)
+        val black = result.moves.last()
+        assertEquals(110, black.lossCp)
+        assertEquals(ReviewQuality.MISTAKE, black.quality)
+        assertEquals(Move.parseUci("c7c5"), black.alternative)
+        assertEquals(CoachReviewer.accuracyPercent(listOf(110)), result.accuracy)
+    }
+
+    @Test fun `mate das pretas sem motor recebe nota e dispensa busca final`() {
+        var calls = 0
+        val result = runBlocking {
+            CoachReviewer.analyze(Position.START.toFen(),
+                listOf("f2f3", "e7e5", "g2g4", "d8h4").map { Move.parseUci(it) },
+                Side.BLACK, analyze = { _, _ -> calls++; emptyList() })
+        }
+        assertEquals(4, calls)
+        assertEquals(ReviewQuality.BEST, result.moves.last().quality)
+        assertTrue(result.moves.last().comment.contains("Xeque-mate"))
+        assertEquals(100, result.accuracy)
+    }
+
+    @Test fun `resposta unica nao infla precisao`() {
+        val result = runBlocking {
+            CoachReviewer.analyze("k7/8/2K5/8/8/8/8/R7 b - - 0 1",
+                listOf(Move.parseUci("a8b8")), Side.BLACK, analyze = { _, _ -> emptyList() })
+        }
+        assertEquals(ReviewQuality.FORCED, result.moves.single().quality)
+        assertNull(result.accuracy)
+    }
+
+    @Test fun `afogamento em posicao ganha e vacilo`() {
+        val result = runBlocking {
+            CoachReviewer.analyze("k7/2Q5/2K5/8/8/8/8/8 w - - 0 1",
+                listOf(Move.parseUci("c7b6")), Side.WHITE,
+                analyze = { _, _ -> listOf(engLine("c7b7", 99999, 1)) })
+        }
+        assertEquals(ReviewQuality.BLUNDER, result.moves.single().quality)
+        assertTrue(result.moves.single().comment.contains("afoga"))
+    }
+
+
+    @Test fun `classificacao da revisao usa simbolos e faixas`() {
+        val start = Position.START
+        val e4 = Move.parseUci("e2e4")
+        val before = listOf(engLine("e2e4", 40), engLine("d2d4", 25))
+        assertEquals(
+            ReviewQuality.BEST,
+            CoachReviewer.classifyReview(true, 0, before, start, e4, Side.WHITE, 40),
+        )
+        assertEquals(
+            ReviewQuality.GREAT,
+            CoachReviewer.classifyReview(
+                true, 0, listOf(engLine("e2e4", 500), engLine("d2d4", 100)),
+                start, e4, Side.WHITE, 400,
+            ),
+        )
+        assertEquals(
+            ReviewQuality.EXCELLENT,
+            CoachReviewer.classifyReview(false, 20, before, start, e4, Side.WHITE, 20),
+        )
+        assertEquals(
+            ReviewQuality.GOOD,
+            CoachReviewer.classifyReview(false, 30, before, start, e4, Side.WHITE, 10),
+        )
+        assertEquals(
+            ReviewQuality.INACCURACY,
+            CoachReviewer.classifyReview(false, 50, before, start, e4, Side.WHITE, 0),
+        )
+        assertEquals(
+            ReviewQuality.MISTAKE,
+            CoachReviewer.classifyReview(false, 100, before, start, e4, Side.WHITE, -60),
+        )
+        assertEquals(
+            ReviewQuality.BLUNDER,
+            CoachReviewer.classifyReview(false, 250, before, start, e4, Side.WHITE, -210),
+        )
+        assertEquals("!!", ReviewQuality.BRILLIANT.symbol)
+        assertEquals("??", ReviewQuality.BLUNDER.symbol)
+        assertEquals("?!", ReviewQuality.INACCURACY.symbol)
+        assertEquals("?", ReviewQuality.MISTAKE.symbol)
+    }
+
+    @Test fun `detecta sacrificio e classifica como brilhante quando vence`() {
+        // Cavalo branco em f3 salta para g5, onde o peão preto de f6 captura.
+        val pos = Position.fromFen("4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1")
+        val ng5 = Move.parseUci("f3g5")
+        assertTrue(CoachReviewer.losesMaterialBySacrifice(pos, ng5, Side.WHITE))
+        assertEquals(
+            ReviewQuality.BRILLIANT,
+            CoachReviewer.classifyReview(
+                playedBest = true,
+                lossCp = 0,
+                beforeLines = listOf(engLine("f3g5", 300)),
+                beforePos = pos,
+                played = ng5,
+                mover = Side.WHITE,
+                afterEvalForMover = 300,
+            ),
+        )
+    }
+
+    @Test fun `analisa a partida inteira e devolve precisao e comentarios`() {
+        val e4 = Move.parseUci("e2e4")
+        val e5 = Move.parseUci("e7e5")
+        val startFen = Position.START.toFen()
+        val afterE4 = Position.START.play(e4).toFen()
+        val afterE5 = Position.START.play(e4).play(e5).toFen()
+        val answers = mapOf(
+            startFen to listOf(engLine("e2e4", 40), engLine("d2d4", 25)),
+            afterE4 to listOf(engLine("e7e5", -40), engLine("c7c5", -45)),
+            afterE5 to listOf(engLine("g1f3", 20), engLine("d2d4", 15)),
+        )
+        val progress = mutableListOf<Int>()
+        val result = runBlocking {
+            CoachReviewer.analyze(
+                startFen = startFen,
+                moves = listOf(e4, e5),
+                playerSide = Side.WHITE,
+                analyze = { fen, _ -> answers[fen].orEmpty() },
+                onProgress = { moves, _, _ -> progress += moves.size },
+            )
+        }
+        assertEquals(2, result.moves.size)
+        assertEquals(listOf(1, 2), progress)
+        assertEquals(ReviewQuality.BEST, result.moves[0].quality)
+        assertEquals(ReviewQuality.BEST, result.moves[1].quality)
+        assertTrue(result.moves[0].isPlayer)
+        assertFalse(result.moves[1].isPlayer)
+        assertEquals("e4", result.moves[0].san)
+        assertEquals("e5", result.moves[1].san)
+        assertEquals(100, result.accuracy)
+        assertTrue(result.moves[0].comment.contains("Melhor lance"))
+    }
+
+    @Test fun `sem motor a revisao nao quebra e mantem os lances`() {
+        val e4 = Move.parseUci("e2e4")
+        val result = runBlocking {
+            CoachReviewer.analyze(
+                startFen = Position.START.toFen(),
+                moves = listOf(e4),
+                playerSide = Side.WHITE,
+                analyze = { _, _ -> emptyList() },
+            )
+        }
+        assertEquals(1, result.moves.size)
+        assertEquals("e4", result.moves[0].san)
+        assertNull(result.moves[0].quality)
+        assertNull(result.accuracy)
+        assertTrue(result.moves[0].comment.contains("Sem análise"))
     }
 }

@@ -128,6 +128,8 @@ class CoachViewModelTest {
         assertEquals(0, fb.lossCp)
         assertEquals(1, vm.stats.value.best)
         assertTrue(vm.speech.value.text.contains("e4"))
+        assertTrue(vm.speech.value.narration in Coaches.GAMBITO.lines.getValue(CoachEvent.PRAISE_BEST))
+        assertFalse(vm.speech.value.narration.contains("e4"))
         assertTrue(vm.speech.value.serial > 0)
         // a análise da posição inicial veio do prefetch, sem repetir a busca
         assertEquals(1, engine.callsFor(fenStart, 3))
@@ -153,13 +155,14 @@ class CoachViewModelTest {
         assertEquals("e4", fb.bestSan)
         assertEquals(1, vm.stats.value.blunder)
         assertTrue(vm.speech.value.text.contains("f3"))
+        assertFalse("a fala não pode entregar o melhor lance", vm.speech.value.text.contains("e4"))
         assertEquals(io.github.batatinha.xadrez.bots.Mood.THINKING, vm.mood.value)
 
         advanceUntilIdle()
         assertEquals(2, vm.controller.game.history.size)
     }
 
-    @Test fun `dica progressiva aponta a peca, revela o lance e limpa no terceiro toque`() = runTest(main) {
+    @Test fun `dica progressiva aponta a peca, reforca sem revelar o lance e limpa no terceiro toque`() = runTest(main) {
         val engine = FakeCoachEngine(answers())
         val vm = newVm(engine)
         advanceUntilIdle()
@@ -167,26 +170,49 @@ class CoachViewModelTest {
 
         vm.hint(); advanceUntilIdle()
         val first = vm.hint.value!!
+        assertTrue(vm.speech.value.narration.isEmpty())
         assertEquals(1, first.stage)
         assertEquals(e4.from, first.from)
-        assertNull(first.to)
-        assertNull(first.san)
         assertTrue(first.text.contains("peão"))
         assertTrue(first.text.contains("e2"))
+        assertFalse("a dica não pode falar o lance certo", first.text.contains("e4"))
         assertEquals(1, vm.stats.value.hints)
         assertTrue(engine.callsFor(fenStart, 3) >= 1)
 
         vm.hint(); advanceUntilIdle()
         val second = vm.hint.value!!
+        assertTrue(vm.speech.value.narration.isEmpty())
         assertEquals(2, second.stage)
         assertEquals(e4.from, second.from)
-        assertEquals(e4.to, second.to)
-        assertEquals("e4", second.san)
-        assertTrue(second.text.contains("e4"))
+        assertTrue(second.text.contains("e2"))
+        assertFalse("a segunda dica também não entrega o lance", second.text.contains("e4"))
         assertTrue(second.serial > first.serial)
 
         vm.hint(); advanceUntilIdle()
         assertNull(vm.hint.value)
+    }
+
+    @Test fun `analise pos partida classifica os lances e mostra precisao`() = runTest(main) {
+        val engine = FakeCoachEngine(answers())
+        val vm = newVm(engine)
+        advanceUntilIdle()
+        vm.controller.tap(io.github.batatinha.xadrez.rules.Square.parse("e2"))
+        vm.controller.tap(io.github.batatinha.xadrez.rules.Square.parse("e4"))
+        advanceUntilIdle()
+        assertEquals(2, vm.controller.game.history.size)
+
+        vm.startReview()
+        advanceUntilIdle()
+
+        val review = vm.review.value!!
+        assertFalse(review.loading)
+        assertEquals(2, review.moves.size)
+        assertTrue(review.moves[0].isPlayer)
+        assertFalse(review.moves[1].isPlayer)
+        assertEquals(ReviewQuality.BEST, review.moves[0].quality)
+        assertEquals(ReviewQuality.BEST, review.moves[1].quality)
+        assertEquals(100, review.accuracy)
+        assertTrue(review.moves[0].comment.contains("Melhor lance"))
     }
 
     @Test fun `desfazer antes da resposta do bot cancela o lance dele`() = runTest(main) {
@@ -206,7 +232,8 @@ class CoachViewModelTest {
         assertNull(vm.feedback.value)
         assertNull(vm.hint.value)
         assertFalse(vm.canUndo)
-        assertTrue(vm.speech.value.text in Coaches.GAMBITO.lines.getValue(CoachEvent.UNDO))
+        assertTrue(vm.speech.value.text.isEmpty())
+        assertTrue(vm.speech.value.narration.isEmpty())
     }
 
     @Test fun `desfazer depois da resposta volta dois lances e permite jogar de novo`() = runTest(main) {
@@ -223,12 +250,16 @@ class CoachViewModelTest {
         assertEquals(0, vm.controller.game.history.size)
         assertEquals(fenStart, vm.controller.game.position.toFen())
         assertTrue(vm.canHint)
+        assertTrue(vm.speech.value.narration.isBlank())
+        assertTrue(vm.speech.value.text.isBlank())
 
         vm.controller.tap(io.github.batatinha.xadrez.rules.Square.parse("d2"))
         vm.controller.tap(io.github.batatinha.xadrez.rules.Square.parse("d4"))
         advanceUntilIdle()
         assertEquals(2, vm.controller.game.history.size)
         assertEquals(d4, vm.controller.game.history.first().move)
+        assertTrue(vm.speech.value.narration.isBlank())
+        assertTrue(vm.speech.value.text.contains("d4"))
     }
 
     @Test fun `jogando de pretas o bot abre a partida e o feedback usa a avaliacao certa`() = runTest(main) {

@@ -157,7 +157,7 @@ private fun CoachCard(coach: Coach, active: Boolean) {
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PersonaFace(coach.face, coach.accent, coach.accessory, mood, size = 88.dp)
+        PersonaFace(coach.id, coach.face, coach.accent, coach.accessory, mood, size = 88.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(coach.name, style = MaterialTheme.typography.titleLarge, color = Cores.Texto, maxLines = 1)

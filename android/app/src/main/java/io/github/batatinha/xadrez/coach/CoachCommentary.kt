@@ -79,14 +79,21 @@ fun pieceLabel(type: PieceType): String = when (type) {
     PieceType.KING -> "o rei"
 }
 
-/** Escolhe e preenche falas do treinador, evitando repetir a mesma frase em seguida. */
+/** Escolhe e preenche falas do treinador, usando cada frase uma vez antes de repetir. */
 class CoachCommentary(private val coach: Coach, private val rng: Random = Random.Default) {
+    private val remaining = mutableMapOf<CoachEvent, MutableList<String>>()
     private val lastByEvent = mutableMapOf<CoachEvent, String>()
 
     fun line(event: CoachEvent, vars: Map<String, String> = emptyMap()): String {
-        val options = coach.lines[event].orEmpty().ifEmpty { coach.lines.values.flatten() }
-        val pool = options.filter { it != lastByEvent[event] }.ifEmpty { options }
-        val raw = pool.random(rng)
+        val pool = remaining.getOrPut(event) { mutableListOf() }
+        if (pool.isEmpty()) {
+            pool.addAll(coach.lines.getValue(event).distinct())
+            pool.shuffle(rng)
+            if (pool.size > 1 && pool.last() == lastByEvent[event]) {
+                pool.add(0, pool.removeAt(pool.lastIndex))
+            }
+        }
+        val raw = pool.removeAt(pool.lastIndex)
         lastByEvent[event] = raw
         return fill(raw, vars)
     }
@@ -98,11 +105,23 @@ class CoachCommentary(private val coach: Coach, private val rng: Random = Random
     }
 
     companion object {
+        /** Segunda pista: reforça o conceito do lance sem revelar a casa de destino nem a notação. */
+        fun hintExtra(pos: Position, move: Move): String? {
+            val next = runCatching { pos.play(move) }.getOrNull() ?: return null
+            return when {
+                pos.castleInfo(move) != null -> "Proteger o rei agora é prioridade."
+                move.promotion != null -> "Esse peão está a um passo da última fileira."
+                next.isInCheck() -> "Um lance com xeque ganharia tempo."
+                pos.isCapture(move) -> "Existe uma captura importante disponível."
+                else -> "Procure um lance que melhore essa peça e controle o centro."
+            }
+        }
+
         /** Dica extra conforme o tipo de lance sugerido. */
         fun hintDetail(pos: Position, move: Move): String? {
             val next = runCatching { pos.play(move) }.getOrNull() ?: return null
             return when {
-                pos.castleInfo(move) != null -> "Parece hora de proteger o rei com o roque."
+                pos.castleInfo(move) != null -> "Como está a segurança do seu rei?"
                 move.promotion != null -> "Um peão está a um passo de virar dama."
                 next.isInCheck() -> "Esse lance ainda dá xeque e ganha tempo."
                 pos.isCapture(move) -> "Tem uma captura promissora no caminho."
@@ -118,5 +137,5 @@ fun moodFor(event: CoachEvent): Mood = when (event) {
     CoachEvent.INACCURACY, CoachEvent.HINT_PIECE, CoachEvent.HINT_MOVE -> Mood.THINKING
     CoachEvent.MISTAKE, CoachEvent.LOSE -> Mood.SAD
     CoachEvent.BLUNDER, CoachEvent.CHECK_WARNING -> Mood.SHOCKED
-    CoachEvent.UNDO, CoachEvent.DRAW -> Mood.NEUTRAL
+    CoachEvent.DRAW -> Mood.NEUTRAL
 }

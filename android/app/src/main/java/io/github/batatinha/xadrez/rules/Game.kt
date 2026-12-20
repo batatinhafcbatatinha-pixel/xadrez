@@ -52,6 +52,7 @@ class Game(val start: Position = Position.START) {
 
     val variant: Variant get() = start.variant
     val position: Position get() = positions.last()
+    val previousPosition: Position? get() = positions.getOrNull(positions.lastIndex - 1)
     val history: List<PlayedMove> get() = played
     var outcome: Outcome? = null
         private set

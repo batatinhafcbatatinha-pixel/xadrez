@@ -19,6 +19,26 @@ private class FakeEngine(val lines: List<EngineLine>) : ChessEngine {
 private fun line(uci: String, cp: Int, mate: Int? = null) = EngineLine(Move.parseUci(uci), cp, mate, listOf(Move.parseUci(uci)))
 
 class BotBrainTest {
+    @Test fun `tico fica bravo ao perder pecas e provoca ao capturar`() {
+        assertEquals(Mood.ANGRY, Bots.TICO.reaction(BotEvent.BOT_LOSES_PIECE))
+        assertEquals(Mood.ANGRY, Bots.TICO.reaction(BotEvent.BOT_LOSES_QUEEN))
+        assertEquals(Mood.SMUG, Bots.TICO.reaction(BotEvent.BOT_CAPTURES))
+        assertEquals(Mood.SAD, Bots.MADAME.reaction(BotEvent.BOT_LOSES_PIECE))
+        assertEquals(Mood.HAPPY, Bots.LUCIA.reaction(BotEvent.BOT_CAPTURES))
+    }
+
+
+    @Test fun `temperamentos variam volume e paciencia sem mudar o motor`() {
+        val styles = Bots.all.map { it.temperament }
+        assertEquals(Bots.all.size, styles.distinct().size)
+        assertTrue(styles.all { it.volume in 0.1f..1f && it.pauseMs < it.patienceMs })
+        val fast = Bots.TICO.temperament
+        val calm = Bots.LUCIA.temperament
+        val shy = Bots.MADAME.temperament
+        assertTrue(fast.volume > calm.volume && calm.volume > shy.volume)
+        assertTrue(fast.patienceMs < calm.patienceMs && calm.patienceMs < shy.patienceMs)
+    }
+
     private val start = Position.fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
     private val precise = Bots.PIPOCA.copy(randomChance = 0f, worstChance = 0f, toleranceCp = 0, noiseCp = 0, style = BotStyle())
 

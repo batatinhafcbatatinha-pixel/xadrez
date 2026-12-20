@@ -55,7 +55,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.batatinha.xadrez.audio.BoardFeedback
 import io.github.batatinha.xadrez.board.BoardTheme
-import io.github.batatinha.xadrez.board.ChessBoard
+import io.github.batatinha.xadrez.coach.AnalysisBoard
+import io.github.batatinha.xadrez.coach.AnalysisOptions
 import io.github.batatinha.xadrez.bots.Mood
 import io.github.batatinha.xadrez.bots.PersonaFace
 import io.github.batatinha.xadrez.bots.SpeechBubble
@@ -98,6 +99,7 @@ fun CoachScreen(
     val stats by vm.stats.collectAsState()
     var confirmResign by remember { mutableStateOf(false) }
     var showResult by remember { mutableStateOf(false) }
+    var showAnalysis by remember { mutableStateOf(false) }
     LaunchedEffect(confirmResign) {
         if (confirmResign) {
             delay(3000)
@@ -111,14 +113,30 @@ fun CoachScreen(
         }
     }
     LaunchedEffect(speech.serial, voiceOn) {
-        if (voiceOn) voice.speak(speech.text, vm.coach) else voice.stop()
+        if (voiceOn && speech.narration.isNotBlank()) voice.speak(speech.narration, vm.coach) else voice.stop()
     }
     val exit = {
         voice.stop()
         onExit()
     }
-    BackHandler { exit() }
+    BackHandler {
+        if (showAnalysis) {
+            showAnalysis = false
+            showResult = true
+        } else exit()
+    }
     val turn = state.position.sideToMove
+
+    if (showAnalysis) {
+        CoachReviewScreen(
+            vm, theme,
+            onClose = {
+                showAnalysis = false
+                showResult = true
+            },
+        )
+        return
+    }
 
     Box(Modifier.fillMaxSize().background(Cores.Fundo)) {
         Column(
@@ -132,29 +150,35 @@ fun CoachScreen(
                 Spacer(Modifier.width(8.dp))
                 LevelPill("Nível ${vm.level.elo}")
                 Spacer(Modifier.weight(1f))
+                AnalysisOptions(compact = true)
                 VoiceToggle(voiceOn, vm::toggleVoice)
             }
             Spacer(Modifier.weight(0.3f))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PersonaFace(vm.coach.face, vm.coach.accent, vm.coach.accessory, mood, size = 78.dp)
+                PersonaFace(vm.coach.id, vm.coach.face, vm.coach.accent, vm.coach.accessory, mood, size = 78.dp)
                 Spacer(Modifier.width(6.dp))
-                SpeechBubble(speech.text, Modifier.weight(1f))
+                if (speech.text.isNotBlank()) SpeechBubble(speech.text, Modifier.weight(1f))
             }
             InfoRow(vm, feedback, clocks, turn, active = result == null)
-            ChessBoard(
+            AnalysisBoard(
                 vm.controller, theme, flipped = vm.playerSide == Side.BLACK,
                 effectsState = vm.effects, onEffect = { feedbackSounds.onEffect(it) },
             )
             Spacer(Modifier.weight(0.2f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChunkyButton(
-                    if (hint?.stage == 1) "Revelar" else "Dica", Cores.Azul,
+                    when (hint?.stage) {
+                        1 -> "Mais dica"
+                        2 -> "Limpar"
+                        else -> "Dica"
+                    },
+                    Cores.Azul,
                     { vm.hint() }, Modifier.weight(1f),
                     enabled = vm.canHint, horizontalPadding = 8.dp,
                 )
                 ChunkyButton(
                     "Desfazer", Cores.Borda,
-                    { vm.undo() }, Modifier.weight(1f),
+                    { voice.stop(); vm.undo() }, Modifier.weight(1f),
                     enabled = vm.canUndo, horizontalPadding = 8.dp,
                 )
                 if (result == null) {
@@ -169,6 +193,15 @@ fun CoachScreen(
                         Modifier.weight(1f), horizontalPadding = 8.dp,
                     )
                 } else {
+                    ChunkyButton(
+                        "Análise", Cores.Azul,
+                        {
+                            voice.stop()
+                            showResult = false
+                            showAnalysis = true
+                        },
+                        Modifier.weight(1f), horizontalPadding = 8.dp,
+                    )
                     ChunkyButton(
                         "Resultado", Cores.Verde, { showResult = true },
                         Modifier.weight(1f), horizontalPadding = 8.dp,
@@ -191,6 +224,11 @@ fun CoachScreen(
                 onHome = {
                     voice.stop()
                     onHome()
+                },
+                onAnalyze = {
+                    voice.stop()
+                    showResult = false
+                    showAnalysis = true
                 },
                 onViewBoard = { showResult = false },
             )
@@ -215,7 +253,7 @@ private fun LevelPill(text: String) {
 }
 
 @Composable
-private fun VoiceToggle(on: Boolean, onToggle: () -> Unit) {
+internal fun VoiceToggle(on: Boolean, onToggle: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     Box(
         Modifier.size(40.dp)
@@ -321,6 +359,7 @@ private fun CoachResultSheet(
     stats: CoachStats,
     onRematch: () -> Unit,
     onHome: () -> Unit,
+    onAnalyze: () -> Unit,
     onViewBoard: () -> Unit,
 ) {
     val winner = outcome.winner
@@ -378,7 +417,7 @@ private fun CoachResultSheet(
             Text(title, style = MaterialTheme.typography.displayLarge, color = if (won) Cores.Verde else Cores.Texto)
             Text(reason, style = MaterialTheme.typography.bodyLarge, color = Cores.TextoSuave)
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                PersonaFace(vm.coach.face, vm.coach.accent, vm.coach.accessory, mood, size = 64.dp)
+                PersonaFace(vm.coach.id, vm.coach.face, vm.coach.accent, vm.coach.accessory, mood, size = 64.dp)
                 Spacer(Modifier.width(6.dp))
                 SpeechBubble(line, Modifier.weight(1f))
             }
@@ -388,7 +427,8 @@ private fun CoachResultSheet(
             if (stats.hints > 0) {
                 Text("Dicas usadas: ${stats.hints}", style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave)
             }
-            ChunkyButton("Revanche", Cores.Verde, onRematch, Modifier.fillMaxWidth().padding(top = 4.dp))
+            ChunkyButton("Analisar partida", Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
+            ChunkyButton("Revanche", Cores.Verde, onRematch, Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ChunkyButton("Ver tabuleiro", Cores.Borda, onViewBoard, Modifier.weight(1f))
                 ChunkyButton("Início", Cores.Azul, onHome, Modifier.weight(1f))

@@ -62,6 +62,7 @@ fun ChessBoard(
     modifier: Modifier = Modifier,
     rotateBlackPieces: Boolean = false,
     effectsState: EffectsLayerState? = null,
+    reviewColor: androidx.compose.ui.graphics.Color? = null,
     onEffect: (BoardEffect) -> Unit = {},
 ) {
     val state by controller.state.collectAsState()
@@ -308,6 +309,11 @@ fun ChessBoard(
             state.lastMove?.let { (a, b) ->
                 drawRect(theme.lastMove, topLeft(a), Size(sq, sq))
                 drawRect(theme.lastMove, topLeft(b), Size(sq, sq))
+            }
+            if (reviewColor != null) {
+                controller.game.history.lastOrNull()?.landing?.let { destination ->
+                    drawRect(reviewColor, topLeft(destination), Size(sq, sq), alpha = 0.82f)
+                }
             }
             state.selected?.let { drawRect(theme.selected, topLeft(it), Size(sq, sq)) }
             state.checkSquare?.let {

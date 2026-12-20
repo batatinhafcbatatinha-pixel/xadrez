@@ -110,6 +110,21 @@ fun HomeScreen(
             Stat("${beaten.size}/${Bots.all.size}", "vencidos")
         }
 
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                .background(Cores.Superficie, RoundedCornerShape(10.dp))
+                .clickable {
+                    Cores.sobrio = !Cores.sobrio
+                    prefs.soberInterface = Cores.sobrio
+                }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Interface", color = Cores.TextoSuave, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.weight(1f))
+            Text(if (Cores.sobrio) "Voltar ao visual original" else "Usar visual sóbrio",
+                color = Cores.Azul, style = MaterialTheme.typography.labelLarge)
+        }
+        io.github.batatinha.xadrez.coach.AnalysisOptions(Modifier.fillMaxWidth())
         SectionLabel("ADVERSÁRIO")
         HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 10.dp) { page ->
             val b = Bots.all[page]
@@ -192,7 +207,8 @@ internal fun BotCard(bot: Bot, locked: Boolean, beaten: Boolean, active: Boolean
         } else line = null
     }
     LaunchedEffect(line) { if (line != null) { delay(3500); line = null; mood = Mood.NEUTRAL } }
-    val border by animateColorAsState(if (active) lerp(Cores.Borda, bot.accent, 0.55f) else Cores.Borda, tween(200), label = "borda")
+    val accent = if (Cores.sobrio) Cores.Verde else bot.accent
+    val border by animateColorAsState(if (active) lerp(Cores.Borda, accent, 0.55f) else Cores.Borda, tween(200), label = "borda")
     Row(
         Modifier.fillMaxWidth().height(132.dp)
             .background(Cores.Superficie, RoundedCornerShape(16.dp))
@@ -223,6 +239,7 @@ internal fun BotCard(bot: Bot, locked: Boolean, beaten: Boolean, active: Boolean
                     when {
                         locked -> "Vença o anterior para liberar"
                         l != null -> "“$l”"
+                        Cores.sobrio && bot.id == "pipoca" -> "Iniciante curioso e imprevisível"
                         else -> bot.tagline
                     },
                     style = MaterialTheme.typography.bodyMedium,

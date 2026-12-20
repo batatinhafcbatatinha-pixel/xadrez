@@ -51,7 +51,7 @@ fun Outcome.winner(): Side? = winner
 private fun Side.nome() = if (this == Side.WHITE) "Brancas" else "Pretas"
 
 @Composable
-fun GameOverSheet(outcome: Outcome, onPlayAgain: () -> Unit, onViewBoard: () -> Unit) {
+fun GameOverSheet(outcome: Outcome, onPlayAgain: () -> Unit, onViewBoard: () -> Unit, onAnalyze: () -> Unit) {
     val slide = remember { Animatable(1f) }
     val confetti = remember { Animatable(0f) }
     LaunchedEffect(outcome) {
@@ -87,6 +87,7 @@ fun GameOverSheet(outcome: Outcome, onPlayAgain: () -> Unit, onViewBoard: () -> 
                 outcome.winner()?.let { "${it.nome()} venceram!" } ?: "Ninguém venceu desta vez.",
                 style = MaterialTheme.typography.bodyLarge, color = Cores.TextoSuave,
             )
+            ChunkyButton("Analisar partida", Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
             ChunkyButton("Jogar de novo", Cores.Verde, onPlayAgain, Modifier.fillMaxWidth().padding(top = 8.dp))
             ChunkyButton("Ver tabuleiro", Cores.Borda, onViewBoard, Modifier.fillMaxWidth())
         }

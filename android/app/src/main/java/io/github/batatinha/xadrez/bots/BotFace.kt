@@ -9,6 +9,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import io.github.batatinha.xadrez.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -47,16 +56,34 @@ import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
+// Ordem das duas fileiras de retratos em drawable-nodpi/personas.png.
+private val portraitIds = listOf(
+    "pipoca", "gertrudes", "tico", "lucia", "barao",
+    "madame", "gambito", "teo", "iris", "leo",
+)
+
+// Compensa a luz âmbar das duas folhas na renderização. Mantém sombras e alfa.
+private fun portraitBalance(strength: Float): ColorFilter {
+    val k = strength
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        1f - .13f*k, .06f*k, 0f, 0f, 0f,
+        .04f*k, 1f - .04f*k, 0f, 0f, 0f,
+        .12f*k, .06f*k, 1f - .07f*k, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+
 private val Tinta = Color(0xFF2A1F1A)
 
 /** Rosto do bot, desenhado em vetor, com piscadas e "pulo" a cada mudança de humor. */
 @Composable
 fun BotFace(bot: Bot, mood: Mood, modifier: Modifier = Modifier, size: Dp = 72.dp) =
-    PersonaFace(bot.face, bot.accent, bot.accessory, mood, modifier, size)
+    PersonaFace(bot.id, bot.face, bot.accent, bot.accessory, mood, modifier, size)
 
 /** Rosto genérico (bots e treinadores): rosto, cor de destaque e acessório. */
 @Composable
 fun PersonaFace(
+    id: String,
     face: Color,
     accent: Color,
     accessory: Accessory,
@@ -64,6 +91,36 @@ fun PersonaFace(
     modifier: Modifier = Modifier,
     size: Dp = 72.dp,
 ) {
+    if (Cores.sobrio) {
+        val tile = portraitIds.indexOf(id)
+        if (tile >= 0) {
+            val reaction = when (mood) {
+                Mood.SAD, Mood.SHOCKED, Mood.ANGRY -> 0
+                Mood.HAPPY, Mood.SMUG -> 1
+                else -> null
+            }?.takeIf { tile < 6 }
+            val columns = if (reaction != null) 6 else 5
+            val row = reaction ?: (tile / columns)
+            val balance = remember(id) {
+                portraitBalance(when (id) {
+                    "pipoca", "tico", "teo", "gambito" -> 1.05f
+                    "barao", "madame", "leo" -> .76f
+                    else -> .9f
+                })
+            }
+            val sheet = ImageBitmap.imageResource(if (reaction != null) R.drawable.reacoes else R.drawable.personas)
+            Canvas(modifier.size(size).clip(CircleShape).border(1.dp, Cores.Borda, CircleShape)) {
+                val w = sheet.width / columns
+                val h = sheet.height / 2
+                drawImage(
+                    sheet, colorFilter = balance, srcOffset = IntOffset(tile % columns * w + 2, row * h + 2),
+                    srcSize = IntSize(w - 4, h - 4),
+                    dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()),
+                )
+            }
+            return
+        }
+    }
     val bounce = remember { Animatable(1f) }
     val blink = remember { Animatable(0f) }
     LaunchedEffect(mood) {
@@ -137,6 +194,10 @@ private fun DrawScope.drawFace(face: Color, accent: Color, accessory: Accessory,
     // sobrancelhas
     val browY = 0.38f
     when (mood) {
+        Mood.ANGRY -> {
+            drawLine(Tinta, Offset(0.27f, browY - 0.03f), Offset(0.43f, browY + 0.04f), 0.035f, StrokeCap.Round)
+            drawLine(Tinta, Offset(0.57f, browY + 0.04f), Offset(0.73f, browY - 0.03f), 0.035f, StrokeCap.Round)
+        }
         Mood.SAD -> {
             drawLine(Tinta, Offset(0.29f, browY + 0.02f), Offset(0.42f, browY - 0.03f), 0.025f, StrokeCap.Round)
             drawLine(Tinta, Offset(0.58f, browY - 0.03f), Offset(0.71f, browY + 0.02f), 0.025f, StrokeCap.Round)
@@ -163,7 +224,7 @@ private fun DrawScope.drawFace(face: Color, accent: Color, accessory: Accessory,
             drawArc(Color(0xFF7A1F2B), 0f, 180f, true, Offset(mouth.x - 0.11f, mouth.y - 0.07f), Size(0.22f, 0.15f))
             drawArc(Color(0xFFFF8A9A), 20f, 140f, true, Offset(mouth.x - 0.06f, mouth.y - 0.0f), Size(0.12f, 0.07f))
         }
-        Mood.SAD -> drawArc(lips, 200f, 140f, false, Offset(mouth.x - 0.08f, mouth.y - 0.01f), Size(0.16f, 0.1f), style = Stroke(0.03f, cap = StrokeCap.Round))
+        Mood.ANGRY, Mood.SAD -> drawArc(lips, 200f, 140f, false, Offset(mouth.x - 0.08f, mouth.y - 0.01f), Size(0.16f, 0.1f), style = Stroke(0.03f, cap = StrokeCap.Round))
         Mood.SHOCKED -> drawOval(Color(0xFF7A1F2B), Offset(mouth.x - 0.05f, mouth.y - 0.05f), Size(0.1f, 0.12f))
         Mood.SMUG -> drawArc(lips, 10f, 110f, false, Offset(mouth.x - 0.05f, mouth.y - 0.06f), Size(0.15f, 0.08f), style = Stroke(0.03f, cap = StrokeCap.Round))
         Mood.THINKING -> drawLine(lips, Offset(mouth.x - 0.06f, mouth.y), Offset(mouth.x + 0.05f, mouth.y - 0.01f), 0.03f, StrokeCap.Round)

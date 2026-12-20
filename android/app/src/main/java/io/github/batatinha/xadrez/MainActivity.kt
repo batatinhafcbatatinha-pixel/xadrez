@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as XadrezApp
+        Cores.sobrio = app.prefs.soberInterface
         setContent { XadrezTheme { App(app) } }
     }
 }
@@ -119,7 +120,10 @@ private fun App(app: XadrezApp) {
     var route by rememberSaveable { mutableStateOf("home") }
     val screen = Screen.decode(route)
     val themeId by app.prefs.theme.collectAsState()
-    val theme = BoardThemes.byId(themeId)
+    val custom by app.prefs.custom.collectAsState()
+    val theme = remember(themeId, custom) {
+        custom.firstOrNull { it.id == themeId }?.board() ?: BoardThemes.byId(themeId)
+    }
     val go: (Screen) -> Unit = { route = it.encode() }
     val home = { go(Screen.Home) }
 
@@ -152,7 +156,7 @@ private fun App(app: XadrezApp) {
                 }
                 is Screen.Local -> {
                     val v = Variants.byId(s.variant)
-                    LocalGameScreen(theme = theme, variant = v, onExit = if (v == Variants.STANDARD) home else ({ go(Screen.VariantSetup(v.id)) }))
+                    LocalGameScreen(engine = app.engine, theme = theme, variant = v, onExit = if (v == Variants.STANDARD) home else ({ go(Screen.VariantSetup(v.id)) }))
                 }
                 Screen.Crazy -> CrazyModesScreen(theme, onPick = { go(Screen.VariantSetup(it.id)) }, onBack = home)
                 is Screen.VariantSetup -> {

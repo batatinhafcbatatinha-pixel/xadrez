@@ -51,7 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.batatinha.xadrez.audio.BoardFeedback
 import io.github.batatinha.xadrez.board.BoardTheme
-import io.github.batatinha.xadrez.board.ChessBoard
+import io.github.batatinha.xadrez.coach.AnalysisBoard
+import io.github.batatinha.xadrez.coach.AnalysisOptions
 import io.github.batatinha.xadrez.board.EffectsLayerState
 import io.github.batatinha.xadrez.bots.BotFace
 import io.github.batatinha.xadrez.bots.Mood
@@ -59,6 +60,9 @@ import io.github.batatinha.xadrez.bots.SpeechBubble
 import io.github.batatinha.xadrez.game.MaterialPill
 import io.github.batatinha.xadrez.game.PromotionPicker
 import io.github.batatinha.xadrez.rules.Outcome
+import io.github.batatinha.xadrez.coach.GameReviewScreen
+import io.github.batatinha.xadrez.coach.RecordedVoice
+import io.github.batatinha.xadrez.coach.VoiceToggle
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.Variants
 import io.github.batatinha.xadrez.variants.ChecksIndicator
@@ -77,6 +81,12 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
     val effects = remember { EffectsLayerState().apply { perspective = vm.playerSide } }
     val state by vm.controller.state.collectAsState()
     val speech by vm.speech.collectAsState()
+    val voice = remember { RecordedVoice(ctx) }
+    var voiceOn by remember(vm) { mutableStateOf(vm.voiceEnabled) }
+    DisposableEffect(voice) { onDispose { voice.stop() } }
+    LaunchedEffect(speech.serial, voiceOn) {
+        if (voiceOn) voice.play(vm.bot.id, speech.text, vm.bot.temperament, speech.capture) else voice.stop()
+    }
     val mood by vm.mood.collectAsState()
     val clocks by vm.clocks.collectAsState()
     val result by vm.result.collectAsState()
@@ -86,6 +96,19 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
     LaunchedEffect(confirmResign) { if (confirmResign) { delay(3000); confirmResign = false } }
     LaunchedEffect(result) { if (result != null) { delay(900); showResult = true } }
     BackHandler { onExit() }
+    var reviewing by remember(vm) { mutableStateOf(false) }
+    val openReview: () -> Unit = {
+        voice.stop()
+        vm.review.start()
+        reviewing = true
+    }
+    if (reviewing) {
+        val review by vm.review.state.collectAsState()
+        GameReviewScreen(review, vm.controller.game.start, vm.playerSide, vm.bot.name, theme,
+            onClose = { reviewing = false; showResult = true },
+        ) { reaction -> BotFace(vm.bot, reaction, size = 52.dp) }
+        return
+    }
 
     val balance = remember(state) { vm.controller.game.materialBalance() }
     val mine = if (vm.playerSide == Side.WHITE) balance else -balance
@@ -101,6 +124,12 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 CloseButton(onExit)
                 Spacer(Modifier.width(12.dp))
                 PointsBar(mine)
+                Spacer(Modifier.weight(1f))
+                AnalysisOptions(compact = true)
+                VoiceToggle(voiceOn) {
+                    voiceOn = !voiceOn
+                    vm.voiceEnabled = voiceOn
+                }
                 if (vm.variant != Variants.STANDARD) {
                     Spacer(Modifier.weight(1f))
                     Text(vm.variant.name, style = MaterialTheme.typography.titleMedium, color = Cores.Amarelo)
@@ -126,7 +155,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 if (!vm.time.unlimited) ClockPill(clocks.of(vm.botSide), active = turn == vm.botSide && result == null)
             }
             if (vm.variant.drops) Pocket(state.position, vm.botSide, vm.controller, theme, null, canUse = false)
-            ChessBoard(
+            AnalysisBoard(
                 vm.controller, theme, flipped = vm.playerSide == Side.BLACK, effectsState = effects,
                 onEffect = { feedback.onEffect(it) },
             )
@@ -141,14 +170,15 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
             }
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChunkyButton("Voltar", Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = vm.canUndo && state.interactive)
                 if (result == null) {
+                    ChunkyButton("Voltar", Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = vm.canUndo && state.interactive)
                     ChunkyButton(
                         if (confirmResign) "Certeza?" else "Desistir", Cores.Vermelho,
                         { if (confirmResign) { vm.resign(); confirmResign = false } else confirmResign = true },
                         Modifier.weight(1f),
                     )
                 } else {
+                    ChunkyButton("Análise", Cores.Azul, openReview, Modifier.weight(1f))
                     ChunkyButton("Resultado", Cores.Verde, { showResult = true }, Modifier.weight(1f))
                 }
             }
@@ -157,7 +187,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
         state.pendingPromotion?.let { PromotionPicker(turn, theme, vm.variant.promotions) { t -> vm.controller.choosePromotion(t) } }
         val r = result
         if (r != null && showResult) {
-            MatchResultSheet(vm, r, mood, speech.text, onRematch = onRematch, onHome = onExit, onViewBoard = { showResult = false })
+            MatchResultSheet(vm, r, mood, speech.text, onRematch = onRematch, onHome = onExit, onViewBoard = { showResult = false }, onAnalyze = openReview)
         }
     }
 }
@@ -237,7 +267,7 @@ fun ClockPill(ms: Long, active: Boolean) {
 @Composable
 private fun MatchResultSheet(
     vm: MatchViewModel, outcome: Outcome, mood: Mood, line: String,
-    onRematch: () -> Unit, onHome: () -> Unit, onViewBoard: () -> Unit,
+    onRematch: () -> Unit, onHome: () -> Unit, onViewBoard: () -> Unit, onAnalyze: () -> Unit,
 ) {
     val winner = outcome.winner
     val won = winner == vm.playerSide
@@ -288,6 +318,7 @@ private fun MatchResultSheet(
                 SpeechBubble(line)
             }
             if (won) Text("Próximo desafio liberado!", style = MaterialTheme.typography.titleMedium, color = Cores.Amarelo, textAlign = TextAlign.Center)
+            ChunkyButton("Analisar partida", Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
             ChunkyButton("Revanche", Cores.Verde, onRematch, Modifier.fillMaxWidth().padding(top = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ChunkyButton("Ver tabuleiro", Cores.Borda, onViewBoard, Modifier.weight(1f))

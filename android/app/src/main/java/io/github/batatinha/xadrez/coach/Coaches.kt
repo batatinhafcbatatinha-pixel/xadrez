@@ -14,11 +14,13 @@ enum class CoachEvent {
     HINT_PIECE,
     HINT_MOVE,
     CHECK_WARNING,
-    UNDO,
     WIN,
     LOSE,
     DRAW,
 }
+
+/** Gênero da voz do treinador, para escolher uma voz do TTS coerente com o personagem. */
+enum class CoachGender { MALE, FEMALE }
 
 /** Personalidade do treinador: rosto, voz e falas próprias. */
 data class Coach(
@@ -28,9 +30,10 @@ data class Coach(
     val face: Color,
     val accent: Color,
     val accessory: Accessory,
+    val gender: CoachGender,
     /** Velocidade da fala no TTS (0.5 lento .. 2.0 rápido). */
     val speechRate: Float,
-    /** Tom da voz no TTS. */
+    /** Tom da fala no TTS. */
     val speechPitch: Float,
     val lines: Map<CoachEvent, List<String>>,
 )
@@ -43,8 +46,9 @@ object Coaches {
         face = Color(0xFFE6BE9A),
         accent = Color(0xFF7B4DD6),
         accessory = Accessory.BERET,
-        speechRate = 0.92f,
-        speechPitch = 0.86f,
+        gender = CoachGender.MALE,
+        speechRate = 0.90f,
+        speechPitch = 0.92f,
         lines = mapOf(
             CoachEvent.START to listOf(
                 "Senta aí, meu jovem. Xadrez é paciência: um lance de cada vez.",
@@ -52,29 +56,29 @@ object Coaches {
                 "Bora? Prometo não resmungar muito com os seus vacilos.",
             ),
             CoachEvent.PRAISE_BEST to listOf(
-                "Isso! {lance} é xadrez de gente grande.",
-                "Olha só! {lance} foi o lance que eu ia sugerir. Mandou bem.",
-                "Impecável. {lance} mostra que você tá pensando como mestre.",
+                "Bela leitura!",
+                "É isso, jovem.",
+                "Nem eu faria melhor.",
             ),
             CoachEvent.PRAISE_GOOD to listOf(
-                "Boa escolha. {lance} é sólido e mantém a posição saudável.",
-                "Gostei de {lance}. Não é o único caminho, mas é um bom caminho.",
-                "Tá evoluindo! {lance} segue um plano sensato.",
+                "Gostei dessa.",
+                "Bem pensado.",
+                "Tá no caminho.",
             ),
             CoachEvent.INACCURACY to listOf(
-                "Hmm, {lance} não foi ruim, mas dava pra fazer melhor. Olha {melhor}.",
-                "Quase! Essa de {lance} deixou passar uma opção mais precisa: {melhor}.",
-                "Tem coisa melhor que {lance}. Experimenta enxergar {melhor}.",
+                "Quase lá.",
+                "Olha outra vez.",
+                "Dava pra caprichar.",
             ),
             CoachEvent.MISTAKE to listOf(
-                "Opa, {lance} deixou escapar algo importante. {melhor} era o lance certo.",
-                "Cuidado com {lance}: essa mexida custou caro. O certo era {melhor}.",
-                "Aí não, meu filho. {lance} entrega vantagem; {melhor} segurava tudo.",
+                "Opa, escapou um detalhe.",
+                "Vamos repensar?",
+                "Cuidado com a resposta.",
             ),
             CoachEvent.BLUNDER to listOf(
-                "Eita! {lance} foi um vacilo grande. Respira e vê {melhor}.",
-                "Meu Deus do céu, {lance}?! Isso complica a partida. {melhor} era o lance.",
-                "Aí você me quebra, jovem. {lance} custa caro demais; {melhor} resolvia.",
+                "Ih, ficou difícil.",
+                "Essa custou caro.",
+                "Respira e olha de novo.",
             ),
             CoachEvent.HINT_PIECE to listOf(
                 "Olha para {peca} em {casa}. Ele tem uma continuação interessante.",
@@ -82,17 +86,13 @@ object Coaches {
                 "O segredo está em {peca}, na casa {casa}.",
             ),
             CoachEvent.HINT_MOVE to listOf(
-                "O lance é {lance}. Já anota no caderno.",
-                "Se eu fosse você, jogava {lance}.",
-                "A ideia é {lance}. Agora é com você.",
+                "Agora é você: qual lance {peca} em {casa} pode fazer para melhorar a posição?",
+                "Olha bem para {peca} em {casa} e descobre o destino certo. Sem cola!",
+                "Pensa com calma: o que {peca} em {casa} pode fazer? Você consegue.",
             ),
             CoachEvent.CHECK_WARNING to listOf(
                 "Cuidado! Seu rei está em xeque. Primeiro resolve isso.",
                 "Xeque no rei. Não deixa a coroa cair, não.",
-            ),
-            CoachEvent.UNDO to listOf(
-                "Voltamos um lance. Pensar de novo também é treinar.",
-                "Sem vergonha de voltar atrás. Vamos com calma.",
             ),
             CoachEvent.WIN to listOf(
                 "Vitória! E com boa técnica. Fico orgulhoso.",
@@ -115,38 +115,39 @@ object Coaches {
         face = Color(0xFFC88A5E),
         accent = Color(0xFFFF4B4B),
         accessory = Accessory.CAP,
+        gender = CoachGender.MALE,
         speechRate = 1.12f,
-        speechPitch = 1.12f,
+        speechPitch = 1.04f,
         lines = mapOf(
             CoachEvent.START to listOf(
-                "E aí, bora treinar tática? Olho no garfo! VRUUUM!",
+                "E aí, bora treinar tática? Fica de olho nos garfos!",
                 "Chegou o Téo! Eu falo rápido, você pensa rápido. Bora?",
                 "Treino relâmpago? Fica ligado que eu comento cada lance!",
             ),
             CoachEvent.PRAISE_BEST to listOf(
-                "WOOHOO! {lance} é puro brilho! Mandou muito!",
-                "É ISSO! {lance} é nível de vídeo de tática! TOP!",
-                "OLHA O TALENTO! {lance} foi o melhor lance da galáxia!",
+                "Na mosca!",
+                "Que visão!",
+                "Mandou muito!",
             ),
             CoachEvent.PRAISE_GOOD to listOf(
-                "Boa, hein! {lance} é elegante e eficiente.",
-                "Gostei, {lance} mantém tudo sob controle. Segue o jogo!",
-                "Mandou bem! {lance} não é óbvio, mas é bom já.",
+                "Boa!",
+                "Gostei do ritmo.",
+                "É por aí!",
             ),
             CoachEvent.INACCURACY to listOf(
-                "Hmm, {lance}? Dava pra ser mais afiado. Tenta ver {melhor}.",
-                "Vacilou pouquinho em {lance}. {melhor} era mais rápido!",
-                "Quase no ritmo! {lance} perde um tempinho; {melhor} era o corte.",
+                "Passou perto.",
+                "Quase acertou.",
+                "Faltou um detalhe.",
             ),
             CoachEvent.MISTAKE to listOf(
-                "Opa! {lance} foi um erro de cálculo. {melhor} era o caminho!",
-                "Cuidado! {lance} te deixa atrás. O motor acha {melhor}, confia!",
-                "Aí escapou, {lance} custou caro. Reage com {melhor}!",
+                "Opa, olha de novo.",
+                "Essa complicou.",
+                "Calcula mais um pouco.",
             ),
             CoachEvent.BLUNDER to listOf(
-                "NOOO! {lance}?! Isso foi um apagão! {melhor} era o lance, ó!",
-                "EITA! {lance} entregou a partida! Respira e vê {melhor}.",
-                "Vacilo gigante! {lance} não dá. {melhor} era o certo.",
+                "Perigo à vista!",
+                "Eita, que vacilo!",
+                "Essa doeu!",
             ),
             CoachEvent.HINT_PIECE to listOf(
                 "Pensa rápido! {peca} em {casa} é a estrela do momento.",
@@ -154,21 +155,17 @@ object Coaches {
                 "Olho vivo em {casa}: {peca} pode aprontar.",
             ),
             CoachEvent.HINT_MOVE to listOf(
-                "Dica final: {lance}! Vai vai vai!",
-                "O lance matador é {lance}. Fechou?",
-                "Tenta {lance}. Confia no Téo!",
+                "Agora é com você! {peca} em {casa} tem um lance certeiro. Qual é?",
+                "Pensa rápido: para onde {peca} em {casa} deveria ir?",
+                "Sem cola! Olha para {peca} em {casa} e acha a jogada.",
             ),
             CoachEvent.CHECK_WARNING to listOf(
                 "ALERTA! Xeque no seu rei! Corre pra defender!",
                 "Xeque! Não vacila com o rei agora.",
             ),
-            CoachEvent.UNDO to listOf(
-                "Volta um lance! Errar rápido e corrigir rápido é treino!",
-                "Refaz o lance, sem crise. Dá tempo!",
-            ),
             CoachEvent.WIN to listOf(
                 "BOA! Vitória relâmpago! Você é fera!",
-                "GG! Ganhou até do Téo! Respeita!",
+                "Ganhou até do Téo, hein? Respeita!",
             ),
             CoachEvent.LOSE to listOf(
                 "Foi rápido, mas aprendemos. Revanche? Bora!",
@@ -187,8 +184,9 @@ object Coaches {
         face = Color(0xFF9C6B4E),
         accent = Color(0xFF1CB0F6),
         accessory = Accessory.TEACHER,
-        speechRate = 1.0f,
-        speechPitch = 1.0f,
+        gender = CoachGender.FEMALE,
+        speechRate = 0.99f,
+        speechPitch = 1.02f,
         lines = mapOf(
             CoachEvent.START to listOf(
                 "Vamos treinar com calma. Antes de cada lance, pergunte: o que meu oponente quer?",
@@ -196,29 +194,29 @@ object Coaches {
                 "Respira. Xadrez é estratégia e precisão. Eu estou aqui do seu lado.",
             ),
             CoachEvent.PRAISE_BEST to listOf(
-                "Excelente. {lance} concretiza a melhor ideia da posição.",
-                "Muito bem! {lance} demonstra visão posicional e cálculo preciso.",
-                "Perfeito. {lance} era exatamente o lance que a posição pedia.",
+                "Excelente escolha.",
+                "Muito preciso.",
+                "Ótima leitura.",
             ),
             CoachEvent.PRAISE_GOOD to listOf(
-                "Bom lance. {lance} mantém a posição equilibrada e saudável.",
-                "Correto. {lance} segue um princípio sólido de desenvolvimento.",
-                "Agradável escolha. {lance} não é o máximo, mas está muito próximo.",
+                "Decisão sólida.",
+                "Bom raciocínio.",
+                "Bem calculado.",
             ),
             CoachEvent.INACCURACY to listOf(
-                "Quase preciso. {lance} perde um pouco do ritmo; {melhor} era mais direto.",
-                "Hmm, {lance} não compromete, porém {melhor} aproveitava melhor a posição.",
-                "Faltou um detalhe em {lance}. Observe a alternativa {melhor}.",
+                "Observe com calma.",
+                "Há outra ideia aqui.",
+                "Faltou precisão.",
             ),
             CoachEvent.MISTAKE to listOf(
-                "Atenção: {lance} é um erro. A posição pedia {melhor}.",
-                "Esse lance, {lance}, custa material ou tempo. Melhor seria {melhor}.",
-                "Não foi uma boa decisão. {melhor} preservava a sua vantagem.",
+                "Reveja essa decisão.",
+                "O que mudou agora?",
+                "Confira a resposta.",
             ),
             CoachEvent.BLUNDER to listOf(
-                "Pausa. {lance} é um erro grave. O lance correto era {melhor}.",
-                "Esse lance {lance} muda completamente o jogo. Reveja com calma: {melhor} era essencial.",
-                "Infelizmente {lance} é um deslize sério. A boa notícia é que {melhor} mostra a ideia certa.",
+                "Um erro sério.",
+                "A posição mudou bastante.",
+                "Vale revisar esse momento.",
             ),
             CoachEvent.HINT_PIECE to listOf(
                 "Concentre-se: {peca} na casa {casa} merece atenção.",
@@ -226,17 +224,13 @@ object Coaches {
                 "A pista é {peca}, em {casa}. Pense em como melhorar a posição dele.",
             ),
             CoachEvent.HINT_MOVE to listOf(
-                "O lance mais preciso é {lance}. Tente compreender por quê antes de jogar.",
-                "A posição pede {lance}.",
-                "Se calcular bem, vai encontrar {lance}.",
+                "Qual destino você escolheria para {peca} em {casa}? Calcule antes de jogar.",
+                "A posição pede um lance de {peca} em {casa}. Qual será?",
+                "Se calcular bem, você vai encontrar o lance de {peca} em {casa}.",
             ),
             CoachEvent.CHECK_WARNING to listOf(
                 "Atenção aos reis: o seu está em xeque. Responda com precisão.",
                 "Seu rei está em xeque. Avalie as saídas legais com calma.",
-            ),
-            CoachEvent.UNDO to listOf(
-                "Voltamos o lance. Reavaliar também faz parte do aprendizado.",
-                "Sem problemas. Recomece o raciocínio com calma.",
             ),
             CoachEvent.WIN to listOf(
                 "Parabéns! A partida foi conduzida com maturidade.",
@@ -259,38 +253,39 @@ object Coaches {
         face = Color(0xFFF2C6A0),
         accent = Color(0xFF2EC4B6),
         accessory = Accessory.HEADSET,
+        gender = CoachGender.MALE,
         speechRate = 1.06f,
-        speechPitch = 1.04f,
+        speechPitch = 0.98f,
         lines = mapOf(
             CoachEvent.START to listOf(
-                "Fala, parceiro(a)! Tô aqui na escuta pra te ajudar. Bora?",
+                "E aí, tudo bem? Tô aqui na escuta pra te ajudar. Bora?",
                 "E aí! Treino de hoje: você joga, eu comento. Sem pressão.",
                 "Missão de hoje: jogar bem e ouvir as dicas. Tamo junto!",
             ),
             CoachEvent.PRAISE_BEST to listOf(
-                "Isso, parceiro(a)! {lance} foi o lance perfeito. Mandou bem demais!",
-                "Brabo! {lance} é o tipo de lance que ganha jogo. Mandou certo!",
-                "Show de bola! {lance} era exatamente o que tínhamos em mente.",
+                "Que jogada!",
+                "Aí sim!",
+                "Acertou em cheio!",
             ),
             CoachEvent.PRAISE_GOOD to listOf(
-                "Boa, hein! {lance} é seguro e mantém sua posição firme.",
-                "Mandou bem! {lance} é uma boa escolha pra manter o controle.",
-                "Gostei de {lance}. Segue nesse ritmo que tá voando!",
+                "Boa escolha.",
+                "Gostei do plano.",
+                "Tá mandando bem.",
             ),
             CoachEvent.INACCURACY to listOf(
-                "Hmm, {lance} deu uma esfriada. Dava pra acelerar com {melhor}.",
-                "Quase, {lance} não foi ruim, mas {melhor} era mais afiado.",
-                "Faltou pouco! {lance} deixou {melhor} passar batido.",
+                "Foi por pouco.",
+                "Tem uma ideia melhor.",
+                "Quase, hein?",
             ),
             CoachEvent.MISTAKE to listOf(
-                "Opa, mei, {lance} complicou. {melhor} era a jogada mais segura.",
-                "Errou o tempo em {lance}. O certo era {melhor}.",
-                "Cuidado, {lance} te custou vantagem. Tenta enxergar {melhor}.",
+                "Opa, se liga.",
+                "Dá mais uma olhada.",
+                "E a resposta dele?",
             ),
             CoachEvent.BLUNDER to listOf(
-                "Eita, parceiro(a)! {lance} foi um vacilo feio. Respira que {melhor} era o lance.",
-                "Não acredito! {lance} entregou o ouro. {melhor} segurava a onda.",
-                "Foi mal, mas {lance} foi um erro pesado. O certo era {melhor}.",
+                "Agora complicou.",
+                "Essa pesou.",
+                "Hora de repensar.",
             ),
             CoachEvent.HINT_PIECE to listOf(
                 "Deu um sinal: {peca}, em {casa}, é quem manda agora.",
@@ -298,28 +293,24 @@ object Coaches {
                 "Tenta mirar em {casa}: {peca} tem plano ali.",
             ),
             CoachEvent.HINT_MOVE to listOf(
-                "Tamo junto: o lance é {lance}.",
-                "Pode confiar: {lance}.",
-                "Dica fechada: {lance}. Cai dentro!",
+                "Tamo junto: qual lance {peca} em {casa} pode fazer? Adivinha!",
+                "Pensa aí, parceiro(a): qual é o destino de {peca} em {casa}?",
+                "Dica fechada: olha para {peca} em {casa} e escolhe o lance. Cai dentro!",
             ),
             CoachEvent.CHECK_WARNING to listOf(
                 "Opa! Teu rei tá em xeque. Segura essa antes de tudo.",
-                "Xeque no teu rei! Corre pra defender, parceiro(a).",
-            ),
-            CoachEvent.UNDO to listOf(
-                "Voltamos o lance. Errar e tentar de novo é o caminho.",
-                "Beleza, refaz o lance com calma. Tô na escuta.",
+                "Xeque no teu rei! Corre pra defender.",
             ),
             CoachEvent.WIN to listOf(
                 "Boa demais! Vitória com estilo. Parabéns!",
-                "GG, parceiro(a)! Jogou muito!",
+                "Boa! Jogou muito!",
             ),
             CoachEvent.LOSE to listOf(
                 "Tô contigo. Perdeu hoje, mas o aprendizado ficou. Bora de novo?",
                 "Não deu dessa vez, mas você jogou bem em vários momentos. Revanche!",
             ),
             CoachEvent.DRAW to listOf(
-                "Empate, parceiro(a). Jogo duro e bem jogado.",
+                "Deu empate. Jogo duro e bem jogado.",
             ),
         ),
     )

@@ -37,15 +37,21 @@ import io.github.batatinha.xadrez.rules.Variants
 import io.github.batatinha.xadrez.variants.ChecksIndicator
 import io.github.batatinha.xadrez.variants.Pocket
 import io.github.batatinha.xadrez.board.BoardThemes
-import io.github.batatinha.xadrez.board.ChessBoard
+import io.github.batatinha.xadrez.coach.AnalysisBoard
+import io.github.batatinha.xadrez.coach.AnalysisOptions
 import io.github.batatinha.xadrez.board.EffectsLayerState
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.ui.components.ChunkyButton
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.batatinha.xadrez.coach.GameReviewScreen
+import io.github.batatinha.xadrez.coach.ReviewSession
+import io.github.batatinha.xadrez.engine.ChessEngine
 
 @Composable
 fun LocalGameScreen(
+    engine: ChessEngine,
     vm: LocalGameViewModel = viewModel(),
     theme: BoardTheme = BoardThemes.NOITE,
     onExit: (() -> Unit)? = null,
@@ -65,61 +71,79 @@ fun LocalGameScreen(
         val game = controller.game
         val outcome = game.outcome
         var dismissed by remember(outcome) { mutableStateOf(false) }
-        var confirmResign by remember { mutableStateOf(false) }
-        LaunchedEffect(confirmResign) { if (confirmResign) { delay(3000); confirmResign = false } }
-        val balance = remember(state) { game.materialBalance() }
-        val turn = state.position.sideToMove
+        var reviewing by remember(outcome) { mutableStateOf(false) }
+        val session = key(outcome) {
+            val scope = rememberCoroutineScope()
+            remember { ReviewSession(scope, game, Side.WHITE, engine) }
+        }
+        val openReview: () -> Unit = {
+            session.start()
+            reviewing = true
+        }
+        if (reviewing) {
+            val review by session.state.collectAsState()
+            GameReviewScreen(review, game.start, null, "Duelo · ${variant.name}", theme,
+                onClose = { reviewing = false; dismissed = false })
+        } else {
+            var confirmResign by remember { mutableStateOf(false) }
+            LaunchedEffect(confirmResign) { if (confirmResign) { delay(3000); confirmResign = false } }
+            val balance = remember(state) { game.materialBalance() }
+            val turn = state.position.sideToMove
 
-        Box(Modifier.fillMaxSize().background(theme.background)) {
-            Column(
-                Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    if (onExit != null) {
-                        androidx.compose.foundation.Canvas(Modifier.size(40.dp).clickable(onClick = onExit).padding(10.dp)) {
-                            drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
-                            drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
+            Box(Modifier.fillMaxSize().background(theme.background)) {
+                Column(
+                    Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        if (onExit != null) {
+                            androidx.compose.foundation.Canvas(Modifier.size(40.dp).clickable(onClick = onExit).padding(10.dp)) {
+                                drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
+                            }
                         }
+                        Text(if (variant == Variants.STANDARD) "2 Jogadores" else variant.name, style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.weight(1f).padding(4.dp))
+                        AnalysisOptions(compact = true)
                     }
-                    Text(if (variant == Variants.STANDARD) "2 Jogadores" else variant.name, style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.padding(4.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                PlayerStrip(
-                    "Pretas", turn == Side.BLACK && outcome == null, -balance,
-                    Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
-                )
-                val v = game.variant
-                if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.BLACK), v.checksToWin, Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f })
-                if (v.drops) Pocket(
-                    state.position, Side.BLACK, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.BLACK,
-                    Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
-                )
-                ChessBoard(
-                    controller, theme, flipped = false, rotateBlackPieces = rotate, effectsState = effects,
-                    onEffect = { e -> feedback.onEffect(e) },
-                )
-                if (v.drops) Pocket(state.position, Side.WHITE, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.WHITE)
-                if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.WHITE), v.checksToWin)
-                PlayerStrip("Brancas", turn == Side.WHITE && outcome == null, balance)
-                Spacer(Modifier.weight(1f))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChunkyButton("Voltar", Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = game.history.isNotEmpty())
-                    ChunkyButton(if (rotate) "Desvirar" else "Virar", Cores.Roxo, { vm.toggleRotate() }, Modifier.weight(1f))
-                    ChunkyButton(
-                        if (confirmResign) "Certeza?" else "Desistir", Cores.Vermelho,
-                        { if (confirmResign) { vm.resign(); confirmResign = false } else confirmResign = true },
-                        Modifier.weight(1f), enabled = outcome == null,
+                    Spacer(Modifier.weight(1f))
+                    PlayerStrip(
+                        "Pretas", turn == Side.BLACK && outcome == null, -balance,
+                        Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
                     )
+                    val v = game.variant
+                    if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.BLACK), v.checksToWin, Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f })
+                    if (v.drops) Pocket(
+                        state.position, Side.BLACK, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.BLACK,
+                        Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
+                    )
+                    AnalysisBoard(
+                        controller, theme, flipped = false, rotateBlackPieces = rotate, effectsState = effects,
+                        onEffect = { e -> feedback.onEffect(e) },
+                    )
+                    if (v.drops) Pocket(state.position, Side.WHITE, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.WHITE)
+                    if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.WHITE), v.checksToWin)
+                    PlayerStrip("Brancas", turn == Side.WHITE && outcome == null, balance)
+                    Spacer(Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ChunkyButton("Voltar", Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = game.history.isNotEmpty())
+                        ChunkyButton(if (rotate) "Desvirar" else "Virar", Cores.Roxo, { vm.toggleRotate() }, Modifier.weight(1f))
+                        if (outcome != null) {
+                            ChunkyButton("Análise", Cores.Azul, openReview, Modifier.weight(1f), horizontalPadding = 4.dp)
+                        } else ChunkyButton(
+                            if (confirmResign) "Certeza?" else "Desistir", Cores.Vermelho,
+                            { if (confirmResign) { vm.resign(); confirmResign = false } else confirmResign = true },
+                            Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
                 }
-                Spacer(Modifier.height(4.dp))
-            }
 
-            state.pendingPromotion?.let {
-                PromotionPicker(turn, theme, game.variant.promotions) { t -> controller.choosePromotion(t) }
-            }
-            if (outcome != null && !dismissed) {
-                GameOverSheet(outcome, onPlayAgain = { vm.newGame(); controller.refresh() }, onViewBoard = { dismissed = true })
+                state.pendingPromotion?.let {
+                    PromotionPicker(turn, theme, game.variant.promotions) { t -> controller.choosePromotion(t) }
+                }
+                if (outcome != null && !dismissed) {
+                    GameOverSheet(outcome, onPlayAgain = { vm.newGame(); controller.refresh() }, onViewBoard = { dismissed = true }, onAnalyze = openReview)
+                }
             }
         }
     }

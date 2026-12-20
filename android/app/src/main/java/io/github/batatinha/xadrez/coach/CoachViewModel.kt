@@ -40,15 +40,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-data class CoachSpeech(val text: String, val serial: Int)
+data class CoachSpeech(val text: String, val serial: Int, val narration: String = text)
 
-/** Dica em dois passos: primeiro a peça/casa, depois o lance certo. */
+/** Dica em dois passos: primeiro a peça/casa, depois mais uma pista, sem entregar o lance. */
 data class CoachHint(
     val stage: Int,
     val text: String,
     val from: Square,
-    val to: Square?,
-    val san: String?,
     val fen: String,
     val serial: Int,
 )
@@ -94,6 +92,9 @@ class CoachViewModel(
     private var generation = 0
     private var processedPly = 0
     private var speechSerial = 0
+    private var lastPraisePly = -6
+    private var lastWarningPly = -4
+    private var lastCheckPly = -6
     private var hintSerial = 0
     private var hintBusy = false
     private var playerTurnPos: Position? = null
@@ -119,6 +120,9 @@ class CoachViewModel(
 
     private val _result = MutableStateFlow<Outcome?>(null)
     val result: StateFlow<Outcome?> = _result.asStateFlow()
+
+    private val reviewSession = ReviewSession(viewModelScope, controller.game, playerSide, ::linesFor)
+    val review = reviewSession.state
 
     private val _clocks = MutableStateFlow(Clocks(time.initialMs, time.initialMs))
     val clocks: StateFlow<Clocks> = _clocks.asStateFlow()
@@ -162,7 +166,10 @@ class CoachViewModel(
         get() = _result.value == null && controller.game.outcome == null &&
             controller.game.position.sideToMove == playerSide
 
-    /** Pede uma dica: 1º toque aponta peça/casa, 2º toque revela o lance. */
+    /**
+     * Pede uma dica: o primeiro toque aponta a peça/casa com uma pista de conceito; o segundo
+     * acrescenta outra pista, mas nunca fala o lance certo — o jogador precisa descobrir.
+     */
     fun hint() {
         val g = controller.game
         if (g.outcome != null || _result.value != null || g.position.sideToMove != playerSide) return
@@ -179,36 +186,37 @@ class CoachViewModel(
                 }
                 val best = lines.firstOrNull() ?: return@launch
                 val bestMove = best.move
-                val san = runCatching { pos.san(bestMove).toPortugueseSan() }.getOrDefault(bestMove.uci)
+                val piece = pos.pieceAt(bestMove.from)
+                val label = pieceLabel(piece?.type ?: PieceType.PAWN)
+                val vars = mapOf(
+                    "peca" to label,
+                    "Peca" to label.replaceFirstChar { it.uppercase() },
+                    "casa" to bestMove.from.name,
+                )
                 val current = _hint.value?.takeIf { it.fen == fen }
                 when {
                     current?.stage == 2 -> {
                         effects.clearMarks()
                         _hint.value = null
+                        speakText("", Mood.NEUTRAL)
                     }
                     current?.stage == 1 -> {
                         effects.clearMarks()
                         effects.mark(bestMove.from, MarkKind.HINT)
-                        effects.mark(bestMove.to, MarkKind.HINT)
-                        val text = commentary.line(CoachEvent.HINT_MOVE, mapOf("lance" to san))
-                        _hint.value = CoachHint(2, text, bestMove.from, bestMove.to, san, fen, ++hintSerial)
-                        speakText(text, moodFor(CoachEvent.HINT_MOVE))
+                        val base = commentary.line(CoachEvent.HINT_MOVE, vars)
+                        val detail = CoachCommentary.hintExtra(pos, bestMove)
+                        val text = if (detail != null) "$base $detail" else base
+                        _hint.value = CoachHint(2, text, bestMove.from, fen, ++hintSerial)
+                        speakText(text, moodFor(CoachEvent.HINT_MOVE), narration = "")
                     }
                     else -> {
                         effects.clearMarks()
                         effects.mark(bestMove.from, MarkKind.HINT)
-                        val piece = pos.pieceAt(bestMove.from)
-                        val label = pieceLabel(piece?.type ?: PieceType.PAWN)
-                        val vars = mapOf(
-                            "peca" to label,
-                            "Peca" to label.replaceFirstChar { it.uppercase() },
-                            "casa" to bestMove.from.name,
-                        )
                         val base = commentary.line(CoachEvent.HINT_PIECE, vars)
                         val detail = CoachCommentary.hintDetail(pos, bestMove)
                         val text = if (detail != null) "$base $detail" else base
-                        _hint.value = CoachHint(1, text, bestMove.from, null, null, fen, ++hintSerial)
-                        speakText(text, moodFor(CoachEvent.HINT_PIECE))
+                        _hint.value = CoachHint(1, text, bestMove.from, fen, ++hintSerial)
+                        speakText(text, moodFor(CoachEvent.HINT_PIECE), narration = "")
                         _stats.value = _stats.value.copy(hints = _stats.value.hints + 1)
                     }
                 }
@@ -249,7 +257,7 @@ class CoachViewModel(
             val fen = pos.toFen()
             viewModelScope.launch { linesFor(fen, ANALYSIS_MULTI_PV) }
         }
-        say(CoachEvent.UNDO)
+        speakText("", Mood.NEUTRAL)
     }
 
     fun resign() {
@@ -320,11 +328,17 @@ class CoachViewModel(
                         MoveQuality.MISTAKE -> CoachEvent.MISTAKE
                         MoveQuality.BLUNDER -> CoachEvent.BLUNDER
                     }
-                    val vars = mapOf(
-                        "lance" to fb.playedSan,
-                        "melhor" to (fb.bestSan ?: "outro lance"),
-                    )
-                    say(event, vars)
+                    // A notação fica no balão. O áudio nunca lê a jogada ou a resposta do motor.
+                    val narrate = when {
+                        good -> processedPly - lastPraisePly >= 6
+                        else -> processedPly - lastWarningPly >= 4
+                    }
+                    if (narrate) {
+                        if (good) lastPraisePly = processedPly else lastWarningPly = processedPly
+                    }
+                    val narration = if (narrate) commentary.line(event) else ""
+                    val label = narration.ifEmpty { quality.label }
+                    speakText("${fb.playedSan} · $label", moodFor(event), narration)
                 }
             }
             val g = controller.game
@@ -343,7 +357,8 @@ class CoachViewModel(
             finish()
             return
         }
-        if (g.position.isInCheck()) {
+        if (g.position.isInCheck() && processedPly - lastCheckPly >= 6) {
+            lastCheckPly = processedPly
             say(CoachEvent.CHECK_WARNING)
         } else {
             _mood.value = Mood.NEUTRAL
@@ -383,6 +398,9 @@ class CoachViewModel(
         viewModelScope.launch { linesFor(fen, ANALYSIS_MULTI_PV) }
     }
 
+    /** Inicia a análise pós-partida de todos os lances, atualizando o progresso na medida do possível. */
+    fun startReview() = reviewSession.start()
+
     private fun finish() {
         val outcome = controller.game.outcome ?: return
         if (_result.value != null) return
@@ -397,12 +415,12 @@ class CoachViewModel(
         }
     }
 
-    private fun say(event: CoachEvent, vars: Map<String, String> = emptyMap()) {
-        speakText(commentary.line(event, vars), moodFor(event))
+    private fun say(event: CoachEvent) {
+        speakText(commentary.line(event), moodFor(event))
     }
 
-    private fun speakText(text: String, mood: Mood) {
-        _speech.value = CoachSpeech(text, ++speechSerial)
+    private fun speakText(text: String, mood: Mood, narration: String = text) {
+        _speech.value = CoachSpeech(text, ++speechSerial, narration)
         _mood.value = mood
     }
 
