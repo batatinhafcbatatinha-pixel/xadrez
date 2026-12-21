@@ -97,6 +97,9 @@ fun CoachScreen(
     val clocks by vm.clocks.collectAsState()
     val result by vm.result.collectAsState()
     val stats by vm.stats.collectAsState()
+    io.github.batatinha.xadrez.match.BindPremoves(vm.controller)
+    io.github.batatinha.xadrez.match.LowTimeAlarm(clocks.of(vm.playerSide), vm.time,
+        myTurn = result == null && state.position.sideToMove == vm.playerSide, sounds = feedbackSounds.sounds)
     var confirmResign by remember { mutableStateOf(false) }
     var showResult by remember { mutableStateOf(false) }
     var showAnalysis by remember { mutableStateOf(false) }
@@ -148,7 +151,7 @@ fun CoachScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(vm.coach.name, style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
                 Spacer(Modifier.width(8.dp))
-                LevelPill("Nível ${vm.level.elo}")
+                LevelPill("Nível ${vm.level.label}")
                 Spacer(Modifier.weight(1f))
                 AnalysisOptions(compact = true)
                 VoiceToggle(voiceOn, vm::toggleVoice)

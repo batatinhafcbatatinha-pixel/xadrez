@@ -91,6 +91,9 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
     val clocks by vm.clocks.collectAsState()
     val result by vm.result.collectAsState()
     val thinking by vm.thinking.collectAsState()
+    BindPremoves(vm.controller)
+    LowTimeAlarm(clocks.of(vm.playerSide), vm.time,
+        myTurn = result == null && state.position.sideToMove == vm.playerSide, sounds = feedback.sounds)
     var confirmResign by remember { mutableStateOf(false) }
     var showResult by remember(result) { mutableStateOf(result != null) }
     LaunchedEffect(confirmResign) { if (confirmResign) { delay(3000); confirmResign = false } }

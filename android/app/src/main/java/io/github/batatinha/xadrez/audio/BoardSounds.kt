@@ -26,6 +26,7 @@ class BoardSounds(private val context: Context) {
     private val invalid = load(R.raw.som_invalido)
     private val check = load(R.raw.som_xeque)
     private val explode = load(R.raw.som_explosao)
+    private val lowTime = load(R.raw.som_pouco_tempo)
     private val combo = load(
         R.raw.som_combo_1, R.raw.som_combo_2, R.raw.som_combo_3, R.raw.som_combo_4,
         R.raw.som_combo_5, R.raw.som_combo_6, R.raw.som_combo_7, R.raw.som_combo_8,
@@ -48,6 +49,9 @@ class BoardSounds(private val context: Context) {
 
     /** Escala do combo nos puzzles: passo 1..8. */
     fun combo(step: Int) = play(listOf(combo[(step - 1).coerceIn(0, 7)]), varyPitch = false)
+
+    /** Aviso discreto de que o relógio do jogador está acabando. */
+    fun lowTime() = play(lowTime, 0.75f, varyPitch = false)
 
     fun release() = pool.release()
 }

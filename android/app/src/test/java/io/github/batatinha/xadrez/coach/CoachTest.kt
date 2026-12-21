@@ -59,6 +59,20 @@ class CoachesTest {
         }
     }
 
+    @Test fun `dicas servem para qualquer peca e falas tem variedade`() {
+        for (c in Coaches.all) {
+            for (event in listOf(CoachEvent.HINT_PIECE, CoachEvent.HINT_MOVE)) for (line in c.lines.getValue(event)) {
+                // {peca} pode ser "a torre" ou "o cavalo": nada de "ele"/"dele" se referindo a ela.
+                assertFalse("${c.id}/$event: $line", Regex("""\b(ele|dele|ela|dela)\b""").containsMatchIn(line))
+                assertFalse("${c.id}/$event: $line", "(a)" in line)
+            }
+            for (event in listOf(CoachEvent.START, CoachEvent.PRAISE_BEST, CoachEvent.PRAISE_GOOD,
+                CoachEvent.INACCURACY, CoachEvent.MISTAKE, CoachEvent.BLUNDER)) {
+                assertTrue("${c.id}/$event com poucas falas", c.lines.getValue(event).distinct().size >= 5)
+            }
+        }
+    }
+
     @Test fun `niveis estao em ordem crescente e com forca progressiva`() {
         val all = CoachLevels.all
         assertEquals(all.sortedBy { it.elo }, all)
@@ -72,7 +86,10 @@ class CoachesTest {
         assertEquals(all.first(), CoachLevels.byElo(-1))
         assertEquals(all.first(), CoachLevels.byElo(9999))
         assertEquals(all.first(), CoachLevels.byElo(400))
-        assertEquals(all.last(), CoachLevels.byElo(2000))
+        assertEquals("Mestre", CoachLevels.byElo(2000).name)
+        assertEquals(all.last(), CoachLevels.byElo(3500))
+        assertTrue(all.last().unlimited && all.last().toleranceCp == 0 && all.last().noiseCp == 0)
+        assertEquals(listOf(true), all.map { it.unlimited }.distinct().takeLast(1))
         assertEquals(all[2], CoachLevels.byElo(900))
         assertEquals(all[0].depth, all[0].profile.depth)
         assertEquals(all[0].multiPv, all[0].profile.multiPv)

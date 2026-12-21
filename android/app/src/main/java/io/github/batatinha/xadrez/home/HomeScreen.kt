@@ -108,6 +108,9 @@ fun HomeScreen(
             Stat("${prefs.puzzleRating}", "rating")
             Spacer(Modifier.width(18.dp))
             Stat("${beaten.size}/${Bots.all.size}", "vencidos")
+            Spacer(Modifier.width(10.dp))
+            // Configurações: só a engrenagem, no cabeçalho
+            io.github.batatinha.xadrez.coach.AnalysisOptions(Modifier.size(48.dp), compact = true)
         }
 
         Row(
@@ -124,7 +127,6 @@ fun HomeScreen(
             Text(if (Cores.sobrio) "Voltar ao visual original" else "Usar visual sóbrio",
                 color = Cores.Azul, style = MaterialTheme.typography.labelLarge)
         }
-        io.github.batatinha.xadrez.coach.AnalysisOptions(Modifier.fillMaxWidth())
         SectionLabel("ADVERSÁRIO")
         HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 10.dp) { page ->
             val b = Bots.all[page]

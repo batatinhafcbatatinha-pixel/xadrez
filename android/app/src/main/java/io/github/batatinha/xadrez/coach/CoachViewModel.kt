@@ -8,6 +8,7 @@ import io.github.batatinha.xadrez.board.EffectsLayerState
 import io.github.batatinha.xadrez.board.MarkKind
 import io.github.batatinha.xadrez.bots.BotBrain
 import io.github.batatinha.xadrez.bots.BotDecision
+import io.github.batatinha.xadrez.bots.HumanPace
 import io.github.batatinha.xadrez.bots.Mood
 import io.github.batatinha.xadrez.engine.ChessEngine
 import io.github.batatinha.xadrez.engine.EngineLine
@@ -81,6 +82,8 @@ class CoachViewModel(
     voiceEnabled: Boolean = true,
     private val onVoiceChanged: (Boolean) -> Unit = {},
     private val rng: Random = Random.Default,
+    /** Pensar no ritmo de uma pessoa nas partidas com relógio (configuração do usuário). */
+    private val humanPace: () -> Boolean = { false },
 ) : ViewModel() {
     val botSide: Side = playerSide.other
     val controller = BoardController(Game.of(Variants.STANDARD), setOf(playerSide))
@@ -373,16 +376,29 @@ class CoachViewModel(
         _mood.value = Mood.THINKING
         val started = System.currentTimeMillis()
         val ply = g.history.size
-        val decision = try {
-            brain.decide(level.profile, g.position).first
+        val pos = g.position
+        val analysis = try {
+            val profile = level.profile.let { p ->
+                // No nível máximo com relógio, a busca nunca come mais que 1/30 do tempo restante.
+                if (level.unlimited && !time.unlimited) {
+                    p.copy(movetimeMs = (_clocks.value.of(botSide) / 30).toInt().coerceIn(200, MAX_MOVETIME_MS))
+                } else p
+            }
+            brain.decide(profile, pos)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
             null
-        } ?: BotDecision(controller.game.position.legalMoves().randomOrNull(rng) ?: return, null)
+        }
+        val decision = analysis?.first
+            ?: BotDecision(controller.game.position.legalMoves().randomOrNull(rng) ?: return, null)
         if (gen != generation || controller.game.history.size != ply || controller.game.outcome != null) return
-        val wait = level.thinkMs + rng.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS) -
-            (System.currentTimeMillis() - started)
+        var think = (level.thinkMs + rng.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS)).toLong()
+        if (!time.unlimited && humanPace()) {
+            think = maxOf(think, HumanPace.thinkMs(pos, analysis?.second.orEmpty(), decision.move,
+                _clocks.value.of(botSide), time.incrementMs, ply, level.elo, rng))
+        }
+        val wait = think - (System.currentTimeMillis() - started)
         if (wait > 0) delay(wait)
         if (gen != generation || controller.game.history.size != ply || controller.game.outcome != null) return
         controller.applyExternal(decision.move)

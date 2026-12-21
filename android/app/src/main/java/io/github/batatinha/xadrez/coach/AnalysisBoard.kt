@@ -50,26 +50,34 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
     val bar by prefs.liveBar.collectAsState()
     val grades by prefs.liveGrades.collectAsState()
     val review by prefs.reviewBar.collectAsState()
+    val pace by prefs.humanPace.collectAsState()
+    val lowTime by prefs.lowTimeSound.collectAsState()
+    val premoves by prefs.premoves.collectAsState()
     var open by remember { mutableStateOf(false) }
     if (compact) {
         IconButton(onClick = { open = true }, modifier = modifier.size(40.dp)) {
             Text("⚙", fontSize = 22.sp, color = if (bar || grades) Cores.Azul else Cores.TextoSuave,
-                modifier = Modifier.semantics { contentDescription = "Opções de análise" })
+                modifier = Modifier.semantics { contentDescription = "Configurações" })
         }
     } else {
         TextButton(onClick = { open = true }, modifier = modifier) {
-            Text("Opções de análise", color = Cores.Azul)
+            Text("Configurações", color = Cores.Azul)
         }
     }
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text("Opções de análise") },
+            title = { Text("Configurações") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Durante a partida", color = Cores.TextoSuave)
                     Option("Barra de avaliação", bar, prefs::setLiveBar)
                     Option("Classificar lances ao vivo", grades, prefs::setLiveGrades)
+                    Option("Pre-moves (jogar durante a vez do adversário)", premoves, prefs::setPremoves)
+                    Option("Som de pouco tempo", lowTime, prefs::setLowTimeSound)
+                    HorizontalDivider()
+                    Text("Adversário (partidas com tempo)", color = Cores.TextoSuave)
+                    Option("Pensar no ritmo de uma pessoa", pace, prefs::setHumanPace)
                     HorizontalDivider()
                     Text("Depois da partida", color = Cores.TextoSuave)
                     Option("Barra na revisão", review, prefs::setReviewBar)
@@ -78,6 +86,28 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
             confirmButton = { TextButton(onClick = { open = false }) { Text("Pronto") } },
             containerColor = Cores.Superficie,
         )
+    }
+}
+
+/** Liga/desliga a barra de avaliação na revisão, em forma de pílula compacta para o cabeçalho. */
+@Composable
+internal fun ReviewBarToggle(modifier: Modifier = Modifier) {
+    val prefs = analysisApp().prefs
+    val on by prefs.reviewBar.collectAsState()
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier.clip(shape)
+            .background(if (on) Cores.Azul.copy(alpha = .16f) else Cores.Superficie)
+            .border(1.dp, if (on) Cores.Azul else Cores.Borda, shape)
+            .toggleable(on, role = Role.Switch, onValueChange = prefs::setReviewBar)
+            .semantics { contentDescription = "Barra de avaliação" }
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(width = 5.dp, height = 14.dp).clip(RoundedCornerShape(2.dp))
+            .background(if (on) Color.White else Cores.TextoSuave))
+        Spacer(Modifier.width(5.dp))
+        Text("Barra", style = MaterialTheme.typography.labelMedium, color = if (on) Cores.Azul else Cores.TextoSuave)
     }
 }
 

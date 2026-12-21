@@ -111,6 +111,33 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("treinador_voz", true)
         set(v) = sp.edit().putBoolean("treinador_voz", v).apply()
 
+    private val _humanPace = MutableStateFlow(sp.getBoolean("tempo_humano", true))
+    /** Bots e treinadores gastam o relógio como uma pessoa nas partidas com tempo. */
+    val humanPace = _humanPace.asStateFlow()
+
+    fun setHumanPace(on: Boolean) {
+        _humanPace.value = on
+        sp.edit().putBoolean("tempo_humano", on).apply()
+    }
+
+    private val _lowTimeSound = MutableStateFlow(sp.getBoolean("som_pouco_tempo", true))
+    /** Som curto quando o relógio do jogador está acabando. */
+    val lowTimeSound = _lowTimeSound.asStateFlow()
+
+    fun setLowTimeSound(on: Boolean) {
+        _lowTimeSound.value = on
+        sp.edit().putBoolean("som_pouco_tempo", on).apply()
+    }
+
+    private val _premoves = MutableStateFlow(sp.getBoolean("pre_moves", true))
+    /** Permite antecipar o lance enquanto o adversário pensa. */
+    val premoves = _premoves.asStateFlow()
+
+    fun setPremoves(on: Boolean) {
+        _premoves.value = on
+        sp.edit().putBoolean("pre_moves", on).apply()
+    }
+
     var botVoiceEnabled: Boolean
         get() = sp.getBoolean("voz_bots", true)
         set(value) = sp.edit().putBoolean("voz_bots", value).apply()

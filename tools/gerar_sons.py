@@ -116,6 +116,10 @@ def main(out_dir):
     # combo: escala maior ascendente estilo marimba (Dó5 a Dó6)
     for i, f in enumerate((523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5), start=1):
         save(out / f"som_combo_{i}.wav", modal(f, MARIMBA, 420, 160), 0.7)
+    # pouco tempo: dois toques suaves de marimba subindo, curtos; chamam a atenção sem assustar
+    ding = modal(880.0, MARIMBA, 260, 90)
+    dong = offset(modal(1174.66, MARIMBA, 300, 100, 0.85), 150)
+    save(out / "som_pouco_tempo.wav", mix(ding, dong), 0.6)
     print("sons gerados em", out)
 
 

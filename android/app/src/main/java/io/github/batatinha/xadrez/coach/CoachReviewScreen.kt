@@ -12,7 +12,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.TextButton
@@ -125,10 +128,14 @@ internal fun GameReviewScreen(
         }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(safePly) {
-        if (listState.layoutInfo.visibleItemsInfo.none { it.index == safePly && it.offset >= 0 &&
-                it.offset + it.size <= listState.layoutInfo.viewportEndOffset }) {
-            listState.scrollToItem(safePly)
+    // Uma linha por número de lance: "12. Ce4  Dxd4".
+    val rows = (moves.size + 1) / 2
+    LaunchedEffect(safePly, rows) {
+        if (safePly == 0 || rows == 0) return@LaunchedEffect
+        val row = (safePly - 1) / 2
+        val info = listState.layoutInfo
+        if (info.visibleItemsInfo.none { it.index == row && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset }) {
+            listState.animateScrollToItem((row - 1).coerceAtLeast(0))
         }
     }
     val controller = remember(gameAt) { BoardController(gameAt, emptySet()) }
@@ -155,22 +162,22 @@ internal fun GameReviewScreen(
                 true
             }
             .focusRequester(focus).focusable()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Cabeçalho: voltar, título e precisão; a barra vira uma pílula compacta.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onClose)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Análise da partida", style = MaterialTheme.typography.titleLarge, color = Cores.Texto)
+                Text("Análise da partida", style = MaterialTheme.typography.titleLarge, color = Cores.Texto, maxLines = 1)
                 Text(
                     "$opponent · ${moves.size}/${total.coerceAtLeast(moves.size)} lances",
-                    style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave,
+                    style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave, maxLines = 1,
                 )
             }
-            if (playerSide == null) {
-                Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (playerSide == null) {
                     for (side in Side.entries) {
                         val losses = moves.filter {
                             it.side == side && it.quality != null && it.quality != ReviewQuality.FORCED
@@ -180,33 +187,35 @@ internal fun GameReviewScreen(
                             Text("$label $acc%", style = MaterialTheme.typography.labelMedium, color = Cores.Verde)
                         }
                     }
+                } else review?.accuracy?.let { acc ->
+                    Text(
+                        "Precisão $acc%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Cores.Verde,
+                        modifier = Modifier.background(Cores.Verde.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
                 }
-            } else review?.accuracy?.let { acc ->
-                Text(
-                    "Precisão $acc%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Cores.Verde,
-                    modifier = Modifier.background(Cores.Verde.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+                ReviewBarToggle()
             }
         }
-        ReviewBarOption()
         if (loading) {
             val done = moves.size
             val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
-            Box(Modifier.fillMaxWidth().height(6.dp).background(Cores.Borda, RoundedCornerShape(3.dp))) {
-                Box(Modifier.fillMaxWidth(fraction).height(6.dp).background(Cores.Azul, RoundedCornerShape(3.dp)))
+            Box(Modifier.fillMaxWidth().height(4.dp).background(Cores.Borda, RoundedCornerShape(2.dp))) {
+                Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(Cores.Azul, RoundedCornerShape(2.dp)))
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Comentário com altura mínima fixa: o tabuleiro não pula quando o texto muda de tamanho.
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
             if (face != null) {
                 face(if (selected?.quality?.isGood == true) Mood.HAPPY else Mood.NEUTRAL)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
             }
             if (Cores.sobrio || face == null) {
                 Text(bubbleText, style = MaterialTheme.typography.bodyLarge, color = Cores.Texto,
-                    modifier = Modifier.weight(1f).background(Cores.Superficie, RoundedCornerShape(6.dp)).padding(12.dp))
+                    modifier = Modifier.weight(1f).background(Cores.Superficie, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp))
             } else {
                 SpeechBubble(bubbleText, Modifier.weight(1f))
             }
@@ -223,76 +232,85 @@ internal fun GameReviewScreen(
             reviewCp = score, reviewGrade = if (preview) ReviewQuality.BEST else selected?.quality)
         if (variant.drops) Pocket(gameAt.position, perspective, controller, theme, null, canUse = false)
         if (variant.checksToWin > 0) ChecksIndicator(gameAt.position.checksBy(perspective), variant.checksToWin)
-        if (selected != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+
+        // Lance atual: classificação, notação, quem jogou e o atalho para o melhor lance.
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (selected != null) {
                 if (preview) ReviewBadge(ReviewQuality.BEST) else selected.quality?.let { ReviewBadge(it) }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "${if (selected.side == Side.WHITE) "${selected.ply / 2 + 1}." else "${selected.ply / 2 + 1}..."} ${if (preview) selected.bestSan else selected.san}",
-                    style = MaterialTheme.typography.titleMedium, color = Cores.Texto,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    when {
-                        preview -> "Motor"
-                        playerSide == null -> if (selected.side == Side.WHITE) "Brancas" else "Pretas"
-                        selected.isPlayer -> "Você"
-                        else -> opponent
-                    },
-                    style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave,
-                )
-            }
-        } else {
-            Text(
-                "Posição inicial",
-                style = MaterialTheme.typography.labelLarge, color = Cores.TextoSuave,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChunkyButton(
-                "◀ Anterior", Cores.Borda,
-                { step(-1) },
-                Modifier.weight(1f), enabled = safePly > 0, horizontalPadding = 8.dp,
-            )
-            ChunkyButton(
-                "Avançar ▶", Cores.Azul,
-                { step(1) },
-                Modifier.weight(1f), enabled = safePly < moves.size, horizontalPadding = 8.dp,
-            )
-        }
-        if (selected?.alternative != null) {
-            TextButton(onClick = { preview = !preview }) {
-                Text(
-                    if (preview) "Voltar ao lance jogado · ${selected.san}"
-                    else "Ver melhor lance · ${selected.bestSan}",
-                    color = Cores.Azul,
-                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${if (selected.side == Side.WHITE) "${selected.ply / 2 + 1}." else "${selected.ply / 2 + 1}..."} ${if (preview) selected.bestSan else selected.san}",
+                        style = MaterialTheme.typography.titleMedium, color = Cores.Texto, maxLines = 1,
+                    )
+                    Text(
+                        when {
+                            preview -> "Motor"
+                            playerSide == null -> if (selected.side == Side.WHITE) "Brancas" else "Pretas"
+                            selected.isPlayer -> "Você"
+                            else -> opponent
+                        },
+                        style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave, maxLines = 1,
+                    )
+                }
+                if (selected.alternative != null) {
+                    TextButton(onClick = { preview = !preview }) {
+                        Text(
+                            if (preview) "Ver jogado · ${selected.san}" else "Melhor · ${selected.bestSan}",
+                            color = Cores.Azul, maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                Text("Posição inicial", style = MaterialTheme.typography.titleMedium, color = Cores.TextoSuave)
             }
         }
-        LazyRow(
-            Modifier.fillMaxWidth(), state = listState,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+
+        // Lista de lances ocupa o espaço que sobra, em colunas como numa súmula.
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f)
+                .clip(RoundedCornerShape(12.dp)).background(Cores.Superficie)
+                .border(1.dp, Cores.Borda, RoundedCornerShape(12.dp)),
+            state = listState,
+            contentPadding = PaddingValues(vertical = 6.dp),
         ) {
-            item {
-                ReviewMoveChip(
-                    label = "Início",
-                    symbol = null,
-                    color = Cores.TextoSuave,
-                    selected = safePly == 0,
-                    onClick = { selectedPly = 0 },
-                )
+            items(rows) { row ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("${row + 1}.", Modifier.width(34.dp), style = MaterialTheme.typography.labelLarge,
+                        color = Cores.TextoSuave, maxLines = 1)
+                    for (i in listOf(row * 2, row * 2 + 1)) {
+                        val m = moves.getOrNull(i)
+                        if (m == null) {
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            ReviewMoveChip(
+                                label = m.san,
+                                symbol = m.quality?.symbol,
+                                color = m.quality?.let { reviewColor(it) } ?: Cores.TextoSuave,
+                                selected = safePly == i + 1,
+                                onClick = { selectedPly = i + 1 },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
             }
-            itemsIndexed(moves) { idx, m ->
-                val number = idx / 2 + 1
-                val prefix = if (m.side == Side.WHITE) "$number." else "$number..."
-                ReviewMoveChip(
-                    label = "$prefix ${m.san}",
-                    symbol = m.quality?.symbol,
-                    color = m.quality?.let { reviewColor(it) } ?: Cores.TextoSuave,
-                    selected = safePly == idx + 1,
-                    onClick = { selectedPly = idx + 1 },
-                )
-            }
+        }
+
+        // Navegação fixa no rodapé, ao alcance do polegar.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChunkyButton("⏮", Cores.Borda, { selectedPly = 0 }, Modifier.width(56.dp),
+                enabled = safePly > 0, horizontalPadding = 4.dp)
+            ChunkyButton("◀ Anterior", Cores.Borda, { step(-1) }, Modifier.weight(1f),
+                enabled = safePly > 0, horizontalPadding = 8.dp)
+            ChunkyButton("Avançar ▶", Cores.Azul, { step(1) }, Modifier.weight(1f),
+                enabled = safePly < moves.size, horizontalPadding = 8.dp)
+            ChunkyButton("⏭", Cores.Borda, { selectedPly = moves.size }, Modifier.width(56.dp),
+                enabled = safePly < moves.size, horizontalPadding = 4.dp)
         }
     }
 }
@@ -333,16 +351,18 @@ private fun ReviewMoveChip(
     color: Color,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(10.dp)
     Row(
-        Modifier
+        modifier
             .clip(shape)
             .background(if (selected) Cores.SuperficieAlta else Cores.Superficie)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) Cores.Azul else Cores.Borda, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = Cores.Texto, maxLines = 1)
         if (symbol != null) {

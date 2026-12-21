@@ -243,8 +243,8 @@ fun ChessBoard(
                     val startSq = squareAt(down.position) ?: return@awaitEachGesture
                     val st = controller.state.value
                     val wasSelected = st.selected == startSq
-                    val own = st.interactive && st.pendingPromotion == null &&
-                        st.position.pieceAt(startSq)?.side == st.position.sideToMove
+                    val own = st.moverSide != null && st.pendingPromotion == null &&
+                        (st.premovePieces?.contains(startSq) ?: (st.position.pieceAt(startSq)?.side == st.moverSide))
                     if (own && !wasSelected) controller.dragStart(startSq)
                     var dragged = false
                     var last = down.position
@@ -315,6 +315,11 @@ fun ChessBoard(
                     drawRect(reviewColor, topLeft(destination), Size(sq, sq), alpha = 0.82f)
                 }
             }
+            // pre-moves na fila: origem e destino em vermelho, como no chess.com
+            for ((a, b) in state.premoves) {
+                drawRect(PremoveRed, topLeft(a), Size(sq, sq))
+                drawRect(PremoveRed, topLeft(b), Size(sq, sq))
+            }
             state.selected?.let { drawRect(theme.selected, topLeft(it), Size(sq, sq)) }
             state.checkSquare?.let {
                 drawRect(
@@ -347,6 +352,17 @@ fun ChessBoard(
                 if (rotateBlackPieces && v.piece.side == Side.BLACK) rotate(180f, c) { draw() } else draw()
             }
 
+            // fantasmas: onde as peças vão estar depois dos pre-moves
+            for ((gs, piece) in state.premoveGhosts) {
+                val c = center(gs) + Offset(0f, -sq * 0.03f)
+                val colors = if (piece.side == Side.WHITE) theme.whitePiece else theme.blackPiece
+                val rect = androidx.compose.ui.geometry.Rect(topLeft(gs), Size(sq, sq))
+                drawContext.canvas.saveLayer(rect, androidx.compose.ui.graphics.Paint().apply { alpha = 0.55f })
+                val draw: DrawScope.() -> Unit = { drawPiece(piece, c, sq * 0.95f, colors) }
+                if (rotateBlackPieces && piece.side == Side.BLACK) rotate(180f, c) { draw() } else draw()
+                drawContext.canvas.restore()
+            }
+
             invalidSq?.let { s ->
                 val al = invalidAlpha.value
                 if (al > 0f) {
@@ -360,3 +376,5 @@ fun ChessBoard(
         effectsState?.let { EffectsLayer(it, theme, flipped, W, H) }
     }
 }
+
+private val PremoveRed = androidx.compose.ui.graphics.Color(0xB3E0524A)

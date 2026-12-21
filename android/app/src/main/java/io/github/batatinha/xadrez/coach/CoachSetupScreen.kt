@@ -97,7 +97,7 @@ fun CoachSetupScreen(
         }
         SetupLabel("NÍVEL DO TREINADOR")
         OptionGrid(
-            CoachLevels.all.map { GridOption("${it.elo}", it.name) },
+            CoachLevels.all.map { GridOption(it.label, it.name) },
             CoachLevels.all.indexOf(level),
             columns = 3,
             modifier = Modifier.padding(horizontal = 20.dp),

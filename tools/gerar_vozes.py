@@ -19,16 +19,19 @@ OUT = Path("android/build/voice-master")
 RATE = 24000
 # Voice, pitch delta (Hz), speed delta (%), final sample-rate ratio.
 PROFILES = {
-    "tico": ("Antonio", 12, 9, 1.065),
-    "gertrudes": ("Francisca", -9, -12, .948),
-    "madame": ("Francisca", 6, -7, 1.026),
-    "gambito": ("Antonio", -6, -13, .988),
-    "lucia": ("Francisca", -4, -4, .99),
-    "barao": ("Antonio", -9, -3, .954),
-    "teo": ("Antonio", 4, 10, .994),
-    "leo": ("Antonio", 7, 3, 1.031),
-    "iris": ("Francisca", 2, 4, .98),
-    "pipoca": ("Antonio", 19, 0, 1.085),
+    # Bots: ajustes pequenos. Pitch alto e reamostragem longe de 1.0 deslocam os
+    # formantes e deixam a voz com cara de sintetizada.
+    "tico": ("Antonio", 6, 8, 1.0),
+    "gertrudes": ("Francisca", -6, -10, .975),
+    "madame": ("Francisca", 3, -7, 1.0),
+    "gambito": ("Antonio", -5, -10, .985),
+    "lucia": ("Francisca", -3, -4, 1.0),
+    "barao": ("Antonio", -6, -3, .975),
+    "teo": ("Antonio", 3, 8, 1.0),
+    "leo": ("Antonio", 2, 3, 1.0),
+    "iris": ("Francisca", 1, 2, 1.0),
+    # Rapaz jovem: sem reamostragem, que desloca os formantes e soa robótico.
+    "pipoca": ("Antonio", 3, 6, 1.0),
 }
 
 

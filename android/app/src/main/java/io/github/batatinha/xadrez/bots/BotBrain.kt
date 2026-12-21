@@ -22,6 +22,8 @@ data class BrainProfile(
     val toleranceCp: Int,
     val noiseCp: Int,
     val style: BotStyle = BotStyle(),
+    /** Limite de tempo da busca; com profundidade alta, é o que define a força real. */
+    val movetimeMs: Int? = null,
 )
 
 fun Bot.profile() = BrainProfile(depth, multiPv, randomChance, worstChance, toleranceCp, noiseCp, style)
@@ -34,7 +36,7 @@ class BotBrain(private val engine: ChessEngine, private val rng: Random = Random
 
     suspend fun decide(profile: BrainProfile, pos: Position): Pair<BotDecision, List<EngineLine>> {
         val legal = pos.legalMoves()
-        val lines = engine.analyze(pos.toFen(), profile.multiPv, profile.depth, variant = pos.variant).filter { it.move in legal }
+        val lines = engine.analyze(pos.toFen(), profile.multiPv, profile.depth, profile.movetimeMs, variant = pos.variant).filter { it.move in legal }
         val eval = lines.firstOrNull()?.cp
         if (lines.isEmpty()) return BotDecision(legal.random(rng), null) to lines
         if (rng.nextFloat() < profile.randomChance) return BotDecision(legal.random(rng), eval) to lines

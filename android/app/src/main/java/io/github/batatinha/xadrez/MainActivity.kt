@@ -196,6 +196,7 @@ private fun App(app: XadrezApp) {
                                     engine = app.engine,
                                     voiceEnabled = app.prefs.coachVoiceEnabled,
                                     onVoiceChanged = { app.prefs.coachVoiceEnabled = it },
+                                    humanPace = { app.prefs.humanPace.value },
                                 )
                             }
                         },

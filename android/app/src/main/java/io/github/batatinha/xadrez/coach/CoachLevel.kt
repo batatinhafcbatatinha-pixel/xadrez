@@ -15,8 +15,16 @@ data class CoachLevel(
     val noiseCp: Int,
     val thinkMs: Int,
     val style: BotStyle = BotStyle(),
+    /** Tempo de busca por lance; só o nível máximo usa (sem limite de força). */
+    val movetimeMs: Int? = null,
 ) {
-    val profile: BrainProfile get() = BrainProfile(depth, multiPv, randomChance, worstChance, toleranceCp, noiseCp, style)
+    val profile: BrainProfile get() = BrainProfile(depth, multiPv, randomChance, worstChance, toleranceCp, noiseCp, style, movetimeMs)
+
+    /** Stockfish sem nenhuma limitação: sempre o melhor lance que ele encontra. */
+    val unlimited: Boolean get() = movetimeMs != null
+
+    /** Como o nível aparece na tela. */
+    val label: String get() = if (unlimited) "MÁX" else "$elo"
 }
 
 object CoachLevels {
@@ -31,7 +39,14 @@ object CoachLevels {
             style = BotStyle(bishopLove = 20, defense = 10)),
         CoachLevel(2000, "Mestre", depth = 13, multiPv = 2, randomChance = 0f, worstChance = 0f, toleranceCp = 18, noiseCp = 8, thinkMs = 800,
             style = BotStyle(aggression = 25)),
+        CoachLevel(2200, "Grande Mestre", depth = 16, multiPv = 2, randomChance = 0f, worstChance = 0f, toleranceCp = 8, noiseCp = 3, thinkMs = 800),
+        // Sem sorteio, sem ruído, sem estilo: o lance que o Stockfish acha melhor, com tempo para pensar.
+        CoachLevel(3500, "Stockfish total", depth = 60, multiPv = 2, randomChance = 0f, worstChance = 0f, toleranceCp = 0, noiseCp = 0, thinkMs = 600,
+            movetimeMs = MAX_MOVETIME_MS),
     )
 
     fun byElo(elo: Int): CoachLevel = all.firstOrNull { it.elo == elo } ?: all.first()
 }
+
+/** Tempo de busca do nível máximo quando não há relógio apertando. */
+const val MAX_MOVETIME_MS = 3000

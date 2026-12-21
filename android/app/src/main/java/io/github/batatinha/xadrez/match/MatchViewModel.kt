@@ -10,7 +10,9 @@ import io.github.batatinha.xadrez.bots.Bot
 import io.github.batatinha.xadrez.bots.BotBrain
 import io.github.batatinha.xadrez.bots.BotEvent
 import io.github.batatinha.xadrez.bots.Bots
+import io.github.batatinha.xadrez.bots.HumanPace
 import io.github.batatinha.xadrez.bots.Mood
+import io.github.batatinha.xadrez.bots.PhraseDeck
 import io.github.batatinha.xadrez.bots.reaction
 import io.github.batatinha.xadrez.bots.Temperament
 import io.github.batatinha.xadrez.engine.ChessEngine
@@ -57,9 +59,11 @@ class MatchViewModel(
     private var serial = 0
     private var lastSpoken = kotlin.time.TimeSource.Monotonic.markNow()
     private var idleJob: Job? = null
-    private val lastPhrase = mutableMapOf<BotEvent, String>()
+    private val phrases = PhraseDeck(bot.lines)
+    /** Humor que acompanha a frase do balão; o rosto não deve contradizer o que está escrito. */
+    private var spokenMood = bot.reaction(BotEvent.START)
 
-    private val _speech = MutableStateFlow(BotSpeech(bot.lines.getValue(BotEvent.START).random(), 0))
+    private val _speech = MutableStateFlow(BotSpeech(phrases.draw(BotEvent.START).orEmpty(), 0))
     val speech: StateFlow<BotSpeech> = _speech.asStateFlow()
 
     private val _mood = MutableStateFlow(Mood.HAPPY)
@@ -88,13 +92,17 @@ class MatchViewModel(
     }
 
     private fun say(event: BotEvent, force: Boolean = false) {
-        _mood.value = bot.reaction(event)
+        val mood = bot.reaction(event)
         val capture = event == BotEvent.BOT_CAPTURES || event == BotEvent.BOT_LOSES_PIECE ||
             event == BotEvent.BOT_LOSES_QUEEN
-        if (!force && lastSpoken.elapsedNow().inWholeMilliseconds < bot.temperament.pauseMs) return
-        val options = bot.lines[event] ?: return
-        val text = options.filter { it != lastPhrase[event] }.ifEmpty { options }.random()
-        lastPhrase[event] = text
+        val quiet = lastSpoken.elapsedNow().inWholeMilliseconds
+        // Se o rosto mudaria de sentimento, a frase antiga ficaria sem sentido: fala de novo
+        // (com um respiro mínimo). Senão, respeita a pausa do temperamento e mantém rosto e frase.
+        val moodFlip = capture && mood != spokenMood && quiet >= MIN_GAP_MS
+        if (!force && !moodFlip && quiet < bot.temperament.pauseMs) return
+        val text = phrases.draw(event) ?: return
+        _mood.value = mood
+        spokenMood = mood
         _speech.value = BotSpeech(text, ++serial, capture)
         lastSpoken = kotlin.time.TimeSource.Monotonic.markNow()
     }
@@ -159,7 +167,13 @@ class MatchViewModel(
             val eval = decision.evalCp
             val before = lastBotEval
             if (eval != null && before != null && eval - before > 250 && eval > 150) say(BotEvent.PLAYER_BLUNDER)
-            val wait = bot.thinkMs + Random.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS) - (System.currentTimeMillis() - started)
+            var think = (bot.thinkMs + Random.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS)).toLong()
+            if (!time.unlimited && prefs.humanPace.value) {
+                val pos = controller.game.position
+                think = maxOf(think, HumanPace.thinkMs(pos, lines, decision.move, _clocks.value.of(botSide),
+                    time.incrementMs, controller.game.history.size, bot.elo))
+            }
+            val wait = think - (System.currentTimeMillis() - started)
             if (wait > 0) delay(wait)
             _thinking.value = false
             if (_mood.value == Mood.THINKING) _mood.value = Mood.NEUTRAL
@@ -239,4 +253,8 @@ class MatchViewModel(
     }
 
     val canUndo: Boolean get() = _result.value == null && controller.game.history.any { it.moved.side == playerSide }
+
+    private companion object {
+        const val MIN_GAP_MS = 1500L
+    }
 }
