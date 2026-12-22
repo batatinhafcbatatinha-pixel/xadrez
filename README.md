@@ -4,17 +4,44 @@ App de xadrez para Android feito para ser **gostoso de jogar**: peças que pulam
 
 A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e código são todos originais; nada foi copiado do app deles.
 
-<p>
-  <img src="docs/screenshots/inicio.png" width="200">
-  <img src="docs/screenshots/partida.png" width="200">
-  <img src="docs/screenshots/puzzle.png" width="200">
-  <img src="docs/screenshots/temas.png" width="200">
-</p>
+## Galeria
+
+O app tem dois visuais, e dá para trocar entre eles na tela inicial.
+
+### Visual original
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/infantil/inicio.png" width="250" alt="Início"><br><sub>Início</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/partida.png" width="250" alt="Partida contra bot"><br><sub>Partida contra bot</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/treinador.png" width="250" alt="Treinador"><br><sub>Treinador</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/infantil/analise.png" width="250" alt="Análise da partida"><br><sub>Análise da partida</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/puzzle.png" width="250" alt="Puzzles"><br><sub>Puzzles</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/xeques.png" width="250" alt="Modo Três xeques"><br><sub>Modo Três xeques</sub></td>
+  </tr>
+</table>
+
+### Visual sóbrio
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/sobrio/inicio.png" width="250" alt="Início"><br><sub>Início</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/partida.png" width="250" alt="Partida contra bot"><br><sub>Partida contra bot</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/treinador.png" width="250" alt="Treinador"><br><sub>Treinador</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/sobrio/analise.png" width="250" alt="Análise da partida"><br><sub>Análise da partida</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/puzzle.png" width="250" alt="Puzzles"><br><sub>Puzzles</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/xeques.png" width="250" alt="Modo Três xeques"><br><sub>Modo Três xeques</sub></td>
+  </tr>
+</table>
 
 ## O que tem
 
 - **Bots com personalidade**: 6 adversários do nível 400 ao 2000, cada um com rosto, humor e falas próprias. Vencer um libera o próximo. O temperamento muda o tom, o volume, a velocidade e o tempo que cada bot espera antes de comentar. Há no máximo uma fala de espera por turno e nenhuma nos últimos 15 segundos do jogador.
-- **Treinador** — Quatro treinadores e seis níveis de 400 a 2000. O balão mostra o lance jogado. A voz comenta sem ler jogadas, alterna as frases e faz pausas. As duas dicas são visuais. Desfazer interrompe a voz e limpa o comentário.
+- **Treinador** — Quatro treinadores e oito níveis, de 400 a 2200 e o Stockfish sem limites. O balão mostra o lance jogado. A voz comenta sem ler jogadas, alterna as frases e faz pausas. As duas dicas são visuais. Desfazer interrompe a voz e limpa o comentário.
 - **Opções de análise** — Na tela inicial ou na engrenagem da partida, ative separadamente a barra de avaliação e a classificação ao vivo. Ambas começam desligadas. A barra na revisão começa ligada e tem seu próprio controle. A faixa maior indica quem está melhor. A orientação acompanha o tabuleiro.
 - **Revisão** — Após jogar contra bots, no Treinador ou em duelo local, toque em **Analisar partida**. A revisão funciona também nos 11 modos malucos. A casa de destino recebe a cor da classificação e o símbolo aparece ao lado da peça. Em duelos, a precisão é calculada separadamente para brancas e pretas. Use os botões, as setas do teclado ou a lista de lances para navegar. Toque em **Ver melhor lance** para comparar com a sugestão do motor. A precisão exclui respostas obrigatórias e lances sem avaliação.
 - **Lance astuto (!?)** — Inspirado na [definição do Chess.com](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc). Um bom lance ou uma imprecisão pode ganhar o selo ao criar um garfo, uma ameaça de mate ou um sacrifício diferente da melhor linha. O app exclui recuos e recapturas e estima a dificuldade pela diferença de pelo menos um peão entre as duas melhores respostas do Stockfish. Não usa estatísticas de jogadores por rating.
@@ -34,6 +61,7 @@ A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e cód
   - **Minichess**, **Los Alamos** e **Tinychess**: tabuleiros 5x5, 6x6 e 4x5.
 - **Duelo**: dois jogadores no mesmo celular.
 - **Relógio**: bullet, blitz (com incremento), partidas longas ou sem limite.
+- **Ritmo humano**: com relógio, bots e treinadores pensam no tempo de uma pessoa, calibrado com cerca de 135 mil lances reais do Lichess. Lance óbvio sai rápido, posição difícil demora mais, e nenhum passa de 20 segundos. Pode ser desligado nas configurações.
 - **Temas**: Noite, Floresta, Doce, Madeira e Neon.
 
 Tudo roda offline: o [Stockfish](https://stockfishchess.org/) joga o xadrez normal e o [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) as variantes, ambos no próprio aparelho.
@@ -53,7 +81,7 @@ Kotlin + Jetpack Compose. O tabuleiro, as regras e as animações são código p
 ## Créditos
 
 - [Stockfish](https://github.com/official-stockfish/Stockfish) e [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) (GPL-3.0)
-- Puzzles do [banco de dados do Lichess](https://database.lichess.org/) (CC0)
+- Puzzles e tempos de lance do [banco de dados do Lichess](https://database.lichess.org/) (CC0)
 - Fonte [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License)
 
 ## Licença
