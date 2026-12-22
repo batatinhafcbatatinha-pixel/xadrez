@@ -9,6 +9,7 @@ import io.github.batatinha.xadrez.board.MarkKind
 import io.github.batatinha.xadrez.bots.BotBrain
 import io.github.batatinha.xadrez.bots.BotDecision
 import io.github.batatinha.xadrez.bots.HumanPace
+import io.github.batatinha.xadrez.bots.isRecapture
 import io.github.batatinha.xadrez.bots.Mood
 import io.github.batatinha.xadrez.engine.ChessEngine
 import io.github.batatinha.xadrez.engine.EngineLine
@@ -395,8 +396,9 @@ class CoachViewModel(
         if (gen != generation || controller.game.history.size != ply || controller.game.outcome != null) return
         var think = (level.thinkMs + rng.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS)).toLong()
         if (!time.unlimited && humanPace()) {
-            think = maxOf(think, HumanPace.thinkMs(pos, analysis?.second.orEmpty(), decision.move,
-                _clocks.value.of(botSide), time.incrementMs, ply, level.elo, rng))
+            think = HumanPace.thinkMs(pos, analysis?.second.orEmpty(), decision.move,
+                _clocks.value.of(botSide), HumanPace.Clock(time.initialMs, time.incrementMs),
+                ply, level.elo, g.isRecapture(decision.move), rng)
         }
         val wait = think - (System.currentTimeMillis() - started)
         if (wait > 0) delay(wait)

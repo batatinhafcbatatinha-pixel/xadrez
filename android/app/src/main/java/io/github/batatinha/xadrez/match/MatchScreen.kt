@@ -90,7 +90,6 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
     val mood by vm.mood.collectAsState()
     val clocks by vm.clocks.collectAsState()
     val result by vm.result.collectAsState()
-    val thinking by vm.thinking.collectAsState()
     BindPremoves(vm.controller)
     LowTimeAlarm(clocks.of(vm.playerSide), vm.time,
         myTurn = result == null && state.position.sideToMove == vm.playerSide, sounds = feedback.sounds)
@@ -152,7 +151,6 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
                 Spacer(Modifier.width(10.dp))
                 MaterialPill((-mine).coerceAtLeast(0))
                 Spacer(Modifier.width(8.dp))
-                if (thinking) ThinkingDots()
                 if (vm.variant.checksToWin > 0) ChecksIndicator(state.position.checksBy(vm.botSide), vm.variant.checksToWin)
                 Spacer(Modifier.weight(1f))
                 if (!vm.time.unlimited) ClockPill(clocks.of(vm.botSide), active = turn == vm.botSide && result == null)
@@ -226,17 +224,6 @@ private fun PointsBar(points: Int) {
         }
         Text(label, style = MaterialTheme.typography.labelLarge, color = if (points == 0) Cores.TextoSuave else color,
             modifier = Modifier.offset(y = ((1 - pop.value) * 6).dp))
-    }
-}
-
-@Composable
-private fun ThinkingDots() {
-    val t by rememberInfiniteTransition(label = "pensando").animateFloat(0f, 3f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "pontos")
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(3) { i ->
-            val a = if (t.toInt() == i) 1f else 0.3f
-            Box(Modifier.size(7.dp).alpha(a).background(Cores.TextoSuave, CircleShape))
-        }
     }
 }
 

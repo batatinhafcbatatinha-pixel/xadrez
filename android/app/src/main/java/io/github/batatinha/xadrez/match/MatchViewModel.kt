@@ -13,6 +13,7 @@ import io.github.batatinha.xadrez.bots.Bots
 import io.github.batatinha.xadrez.bots.HumanPace
 import io.github.batatinha.xadrez.bots.Mood
 import io.github.batatinha.xadrez.bots.PhraseDeck
+import io.github.batatinha.xadrez.bots.isRecapture
 import io.github.batatinha.xadrez.bots.reaction
 import io.github.batatinha.xadrez.bots.Temperament
 import io.github.batatinha.xadrez.engine.ChessEngine
@@ -74,9 +75,6 @@ class MatchViewModel(
 
     private val _result = MutableStateFlow<Outcome?>(null)
     val result: StateFlow<Outcome?> = _result.asStateFlow()
-
-    private val _thinking = MutableStateFlow(false)
-    val thinking: StateFlow<Boolean> = _thinking.asStateFlow()
 
     private var botJob: Job? = null
     /** Avaliação (do ponto de vista do bot) depois do último lance dele. */
@@ -156,7 +154,6 @@ class MatchViewModel(
         botJob?.cancel()
         val plyAtStart = controller.game.history.size
         botJob = viewModelScope.launch {
-            _thinking.value = true
             val previousMood = _mood.value
             val started = System.currentTimeMillis()
             delay(150)
@@ -170,12 +167,12 @@ class MatchViewModel(
             var think = (bot.thinkMs + Random.nextInt(BoardFeel.BOT_DELAY_MIN_MS, BoardFeel.BOT_DELAY_MAX_MS)).toLong()
             if (!time.unlimited && prefs.humanPace.value) {
                 val pos = controller.game.position
-                think = maxOf(think, HumanPace.thinkMs(pos, lines, decision.move, _clocks.value.of(botSide),
-                    time.incrementMs, controller.game.history.size, bot.elo))
+                think = HumanPace.thinkMs(pos, lines, decision.move, _clocks.value.of(botSide),
+                    HumanPace.Clock(time.initialMs, time.incrementMs), plyAtStart, bot.elo,
+                    controller.game.isRecapture(decision.move))
             }
             val wait = think - (System.currentTimeMillis() - started)
             if (wait > 0) delay(wait)
-            _thinking.value = false
             if (_mood.value == Mood.THINKING) _mood.value = Mood.NEUTRAL
             if (controller.game.history.size != plyAtStart || controller.game.outcome != null) return@launch
             lastBotEval = lines.firstOrNull { it.move == decision.move }?.cp ?: eval
@@ -212,7 +209,6 @@ class MatchViewModel(
         val o = controller.game.outcome ?: return
         if (_result.value != null) return
         botJob?.cancel()
-        _thinking.value = false
         _result.value = o
         val winner = o.winner
         when (winner) {
@@ -235,7 +231,6 @@ class MatchViewModel(
         val g = controller.game
         if (g.history.none { it.moved.side == playerSide }) return
         botJob?.cancel()
-        _thinking.value = false
         controller.onGameChanged = null
         if (g.history.lastOrNull()?.moved?.side == botSide) controller.undo()
         controller.undo()
