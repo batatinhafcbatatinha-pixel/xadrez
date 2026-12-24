@@ -43,6 +43,7 @@ jobs:
         run: |
           mkdir -p ~/.android
           printf %s "$CHAVE" | base64 -d > ~/.android/debug.keystore
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
       - name: Testar e compilar
         working-directory: android
         run: bash ./gradlew testDebugUnitTest assembleRelease --console=plain
@@ -73,7 +74,7 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ hashFiles('ios/build.gradle.kts') }}
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         id: motores
         with:
           path: ios/motores/pronto
@@ -81,6 +82,11 @@ jobs:
       - name: Compilar os motores
         if: steps.motores.outputs.cache-hit != 'true'
         run: bash ios/motores/compilar.sh
+      - uses: actions/cache/save@v6
+        if: steps.motores.outputs.cache-hit != 'true'
+        with:
+          path: ios/motores/pronto
+          key: ${{ steps.motores.outputs.cache-primary-key }}
       - name: Gerar o projeto do Xcode
         working-directory: ios
         run: |
