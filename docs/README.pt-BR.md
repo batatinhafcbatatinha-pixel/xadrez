@@ -75,7 +75,7 @@ O app tem dois visuais, e dá para trocar entre eles na tela inicial.
 - **Ritmo humano**: com relógio, bots e treinadores pensam no tempo de uma pessoa, calibrado com cerca de 135 mil lances reais do Lichess. Lance óbvio sai rápido, posição difícil demora mais, e nenhum passa de 20 segundos. Pode ser desligado nas configurações.
 - **Temas**: Noite, Floresta, Doce, Madeira e Neon.
 
-Tudo roda offline: o [Stockfish](https://stockfishchess.org/) joga o xadrez normal e o [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) as variantes, ambos no próprio aparelho.
+Tudo roda offline, menos **Procurar atualização**, nas configurações, que olha no GitHub se há versão nova quando você toca: o [Stockfish](https://stockfishchess.org/) joga o xadrez normal e o [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) as variantes, ambos no próprio aparelho.
 
 ## Como compilar
 

@@ -10,7 +10,7 @@ val codigoComum by tasks.registering(Sync::class) {
     from("../../android/app/src/main/java")
     into(layout.buildDirectory.dir("codigoComum"))
     listOf(
-        "MainActivity", "XadrezApp", "plataforma/Plataforma",
+        "MainActivity", "XadrezApp", "plataforma/Plataforma", "plataforma/Internet",
         "audio/BoardFeedback", "audio/BoardSounds", "audio/Haptics",
         "coach/CoachVoice", "coach/RecordedVoice", "engine/StockfishEngine",
     ).forEach { exclude("io/github/batatinha/xadrez/$it.kt") }

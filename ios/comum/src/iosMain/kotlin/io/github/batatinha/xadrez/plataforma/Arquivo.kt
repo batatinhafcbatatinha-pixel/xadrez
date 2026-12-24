@@ -20,10 +20,13 @@ import platform.posix.memcpy
 import platform.posix.rename
 
 private fun lerBytes(caminho: String): ByteArray? {
-    val dados = NSData.dataWithContentsOfFile(caminho) ?: return null
-    val bytes = ByteArray(dados.length.toInt())
-    if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), dados.bytes, dados.length) }
-    return bytes
+    return NSData.dataWithContentsOfFile(caminho)?.emBytes()
+}
+
+internal fun NSData.emBytes(): ByteArray {
+    val copia = ByteArray(length.toInt())
+    if (copia.isNotEmpty()) copia.usePinned { memcpy(it.addressOf(0), bytes, length) }
+    return copia
 }
 
 /** Arquivo que vai dentro do app, por exemplo "font/nunito.ttf". */

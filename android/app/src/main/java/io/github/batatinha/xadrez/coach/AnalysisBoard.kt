@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.atualizacao.LinhaDaAtualizacao
 import io.github.batatinha.xadrez.i18n.umaCasa
 import io.github.batatinha.xadrez.plataforma.appAtual
 import io.github.batatinha.xadrez.i18n.tr
@@ -7,9 +8,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,7 +46,7 @@ private fun Option(text: String, on: Boolean, change: (Boolean) -> Unit) {
 }
 
 @Composable
-internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = false, showUpdate: Boolean = false) {
     val prefs = appAtual().prefs
     val bar by prefs.liveBar.collectAsState()
     val grades by prefs.liveGrades.collectAsState()
@@ -67,7 +70,7 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
             onDismissRequest = { open = false },
             title = { Text(tr("Configurações")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(tr("Durante a partida"), color = Cores.TextoSuave)
                     Option(tr("Barra de avaliação"), bar, prefs::setLiveBar)
                     Option(tr("Classificar lances ao vivo"), grades, prefs::setLiveGrades)
@@ -79,6 +82,10 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
                     HorizontalDivider()
                     Text(tr("Depois da partida"), color = Cores.TextoSuave)
                     Option(tr("Barra na revisão"), review, prefs::setReviewBar)
+                    if (showUpdate) {
+                        HorizontalDivider()
+                        LinhaDaAtualizacao()
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Pronto")) } },

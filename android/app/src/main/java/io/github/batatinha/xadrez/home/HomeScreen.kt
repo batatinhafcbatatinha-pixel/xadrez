@@ -116,7 +116,7 @@ fun HomeScreen(
             Stat("${beaten.size}/${Bots.all.size}", tr("vencidos"))
             Spacer(Modifier.width(10.dp))
             // Configurações: só a engrenagem, no cabeçalho
-            io.github.batatinha.xadrez.coach.AnalysisOptions(Modifier.size(48.dp), compact = true)
+            io.github.batatinha.xadrez.coach.AnalysisOptions(Modifier.size(48.dp), compact = true, showUpdate = true)
         }
 
         Row(

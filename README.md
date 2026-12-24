@@ -72,7 +72,7 @@ The app has two looks, and you can switch between them on the home screen. The s
 - **Two languages**: interface, lines, voices and move notation in English and Portuguese. The app follows the phone's language the first time, and you can switch on the home screen.
 - **Voices**: Microsoft neural voices, tuned per character and bundled as FLAC files that play offline. The coach can fall back to Android's text-to-speech if a recording is missing. The sound button keeps separate preferences for bots and coaches.
 
-Everything runs offline: [Stockfish](https://stockfishchess.org/) plays standard chess and [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) plays the variants, both on the device itself.
+Everything runs offline, except **Check for updates** in the settings, which looks for a new release on GitHub when you tap it: [Stockfish](https://stockfishchess.org/) plays standard chess and [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) plays the variants, both on the device itself.
 
 ## Building
 
