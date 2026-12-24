@@ -1,5 +1,7 @@
 package io.github.batatinha.xadrez.home
 
+import io.github.batatinha.xadrez.i18n.Idioma
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -77,7 +79,11 @@ import io.github.batatinha.xadrez.ui.components.TimePicker
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.delay
 
-enum class SideChoice(val label: String) { WHITE("Brancas"), RANDOM("Sorteio"), BLACK("Pretas") }
+enum class SideChoice(private val pt: String) {
+    WHITE("Brancas"), RANDOM("Sorteio"), BLACK("Pretas");
+
+    val label: String get() = tr(pt)
+}
 
 @Composable
 fun HomeScreen(
@@ -103,11 +109,11 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Xadrez", style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
+            Text(tr("Xadrez"), style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
             Spacer(Modifier.weight(1f))
-            Stat("${prefs.puzzleRating}", "rating")
+            Stat("${prefs.puzzleRating}", tr("rating"))
             Spacer(Modifier.width(18.dp))
-            Stat("${beaten.size}/${Bots.all.size}", "vencidos")
+            Stat("${beaten.size}/${Bots.all.size}", tr("vencidos"))
             Spacer(Modifier.width(10.dp))
             // Configurações: só a engrenagem, no cabeçalho
             io.github.batatinha.xadrez.coach.AnalysisOptions(Modifier.size(48.dp), compact = true)
@@ -122,12 +128,27 @@ fun HomeScreen(
                 }.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Interface", color = Cores.TextoSuave, style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Interface"), color = Cores.TextoSuave, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.weight(1f))
-            Text(if (Cores.sobrio) "Voltar ao visual original" else "Usar visual sóbrio",
+            Text(if (Cores.sobrio) tr("Voltar ao visual original") else tr("Usar visual sóbrio"),
                 color = Cores.Azul, style = MaterialTheme.typography.labelLarge)
         }
-        SectionLabel("ADVERSÁRIO")
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                .background(Cores.Superficie, RoundedCornerShape(10.dp))
+                .clickable {
+                    Idioma.ingles = !Idioma.ingles
+                    prefs.english = Idioma.ingles
+                }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(tr("Idioma"), color = Cores.TextoSuave, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.weight(1f))
+            // no idioma de destino, para quem não lê o atual
+            Text(if (Idioma.ingles) "Mudar para português" else "Switch to English",
+                color = Cores.Azul, style = MaterialTheme.typography.labelLarge)
+        }
+        SectionLabel(tr("ADVERSÁRIO"))
         HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 10.dp) { page ->
             val b = Bots.all[page]
             BotCard(b, locked = page >= unlocked, beaten = b.id in beaten, active = page == pager.currentPage)
@@ -139,13 +160,13 @@ fun HomeScreen(
             }
         }
 
-        SectionLabel("COR")
+        SectionLabel(tr("COR"))
         OptionGrid(SideChoice.entries.map { GridOption(it.label) }, SideChoice.entries.indexOf(side), columns = 3, modifier = Modifier.padding(horizontal = 20.dp)) { side = SideChoice.entries[it] }
-        SectionLabel("TEMPO (MINUTOS + SEGUNDOS POR LANCE)")
+        SectionLabel(tr("TEMPO (MINUTOS + SEGUNDOS POR LANCE)"))
         TimePicker(time, Modifier.padding(horizontal = 20.dp)) { time = it }
 
         ChunkyButton(
-            if (locked) "Vença ${Bots.all[(pager.currentPage - 1).coerceAtLeast(0)].name} antes" else "Jogar",
+            if (locked) tr("Vença %s antes", Bots.all[(pager.currentPage - 1).coerceAtLeast(0)].name) else tr("Jogar"),
             Cores.Verde,
             {
                 prefs.lastTime = time.encode()
@@ -160,20 +181,20 @@ fun HomeScreen(
             enabled = !locked,
         )
 
-        SectionLabel("MODOS")
+        SectionLabel(tr("MODOS"))
         Column(
             Modifier.padding(horizontal = 20.dp).fillMaxWidth()
                 .background(Cores.Superficie, RoundedCornerShape(14.dp)),
         ) {
-            ModeRow("Puzzles", "Rating ${prefs.puzzleRating}", Cores.Amarelo, PieceType.KNIGHT, onPuzzles)
+            ModeRow(tr("Puzzles"), tr("Rating %s", prefs.puzzleRating), Cores.Amarelo, PieceType.KNIGHT, onPuzzles)
             Divider()
-            ModeRow("Duelo", "Dois jogadores no mesmo celular", Cores.Azul, PieceType.ROOK, onLocal)
+            ModeRow(tr("Duelo"), tr("Dois jogadores no mesmo celular"), Cores.Azul, PieceType.ROOK, onLocal)
             Divider()
-            ModeRow("Temas", theme.name, Cores.Roxo, PieceType.BISHOP, onThemes)
+            ModeRow(tr("Temas"), tr(theme.name), Cores.Roxo, PieceType.BISHOP, onThemes)
             Divider()
-            ModeRow("Modos malucos", "Chess960, crazyhouse, atômico e mais", Cores.Vermelho, PieceType.QUEEN, onCrazy)
+            ModeRow(tr("Modos malucos"), tr("Chess960, crazyhouse, atômico e mais"), Cores.Vermelho, PieceType.QUEEN, onCrazy)
             Divider()
-            ModeRow("Treinador", "Partida comentada com dicas e voz", Cores.Verde, PieceType.KING, onCoach)
+            ModeRow(tr("Treinador"), tr("Partida comentada com dicas e voz"), Cores.Verde, PieceType.KING, onCoach)
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -239,9 +260,9 @@ internal fun BotCard(bot: Bot, locked: Boolean, beaten: Boolean, active: Boolean
             AnimatedContent(line, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) }, label = "fala") { l ->
                 Text(
                     when {
-                        locked -> "Vença o anterior para liberar"
+                        locked -> tr("Vença o anterior para liberar")
                         l != null -> "“$l”"
-                        Cores.sobrio && bot.id == "pipoca" -> "Iniciante curioso e imprevisível"
+                        Cores.sobrio && bot.id == "pipoca" -> tr("Iniciante curioso e imprevisível")
                         else -> bot.tagline
                     },
                     style = MaterialTheme.typography.bodyMedium,

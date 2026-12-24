@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.puzzles
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -103,7 +104,7 @@ fun PuzzleScreen(vm: PuzzleViewModel, theme: BoardTheme, onExit: () -> Unit) {
                 Column {
                     Text(ui.puzzle.headline(), style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
                     Text(
-                        (if (ui.playerSide == Side.WHITE) "Você joga de brancas" else "Você joga de pretas") + " · nível ${ui.puzzle.rating}",
+                        if (ui.playerSide == Side.WHITE) tr("Você joga de brancas · nível %s", ui.puzzle.rating) else tr("Você joga de pretas · nível %s", ui.puzzle.rating),
                         style = MaterialTheme.typography.bodyLarge, color = Cores.TextoSuave,
                     )
                 }
@@ -116,13 +117,13 @@ fun PuzzleScreen(vm: PuzzleViewModel, theme: BoardTheme, onExit: () -> Unit) {
                 )
             }
             Row {
-                Text("Seu rating: ${ui.rating}", style = MaterialTheme.typography.titleMedium, color = Cores.TextoSuave)
+                Text(tr("Seu rating: %s", ui.rating), style = MaterialTheme.typography.titleMedium, color = Cores.TextoSuave)
             }
             Spacer(Modifier.weight(1f))
             if (ui.phase == PuzzlePhase.PLAYING || ui.phase == PuzzlePhase.INTRO) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChunkyButton("Dica", Cores.Azul, { vm.hint() }, Modifier.weight(1f), enabled = ui.phase == PuzzlePhase.PLAYING)
-                    ChunkyButton("Pular", Cores.Borda, { vm.next() }, Modifier.weight(1f))
+                    ChunkyButton(tr("Dica"), Cores.Azul, { vm.hint() }, Modifier.weight(1f), enabled = ui.phase == PuzzlePhase.PLAYING)
+                    ChunkyButton(tr("Pular"), Cores.Borda, { vm.next() }, Modifier.weight(1f))
                 }
             } else Spacer(Modifier.height(56.dp))
         }
@@ -186,7 +187,7 @@ private fun FeedbackBanner(ui: PuzzleUi, onContinue: () -> Unit, onRetry: () -> 
     val color = if (good) Cores.Verde else if (showing) Cores.Azul else Cores.Vermelho
     val bg = if (good) Color(0xFF203D10) else if (showing) Color(0xFF12303F) else Color(0xFF451B1B)
     val title = remember(ui.serial, good, showing) {
-        if (good) ELOGIOS.random() else if (showing) "A jogada certa" else CONSOLOS.random()
+        if (good) tr(ELOGIOS.random()) else if (showing) tr("A jogada certa") else tr(CONSOLOS.random())
     }
     Column(
         Modifier.fillMaxWidth().background(bg).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -218,26 +219,26 @@ private fun FeedbackBanner(ui: PuzzleUi, onContinue: () -> Unit, onRetry: () -> 
             Column {
                 Text(title, style = MaterialTheme.typography.headlineMedium, color = color)
                 val sub = when {
-                    good && ui.ratingDelta > 0 -> "Rating +${ui.ratingDelta}"
-                    good -> "Resolvido!"
+                    good && ui.ratingDelta > 0 -> tr("Rating +%s", ui.ratingDelta)
+                    good -> tr("Resolvido!")
                     // um espaço segura a altura enquanto o primeiro lance não aparece
                     showing -> ui.answer ?: " "
-                    else -> "Não era essa a jogada" + if (ui.ratingDelta < 0) " · rating ${ui.ratingDelta}" else ""
+                    else -> tr("Não era essa a jogada") + if (ui.ratingDelta < 0) tr(" · rating %s", ui.ratingDelta) else ""
                 }
                 Text(sub, style = MaterialTheme.typography.bodyLarge, color = color)
             }
         }
         when {
-            good -> ChunkyButton("Continuar", color, onContinue, Modifier.fillMaxWidth())
+            good -> ChunkyButton(tr("Continuar"), color, onContinue, Modifier.fillMaxWidth())
             showing -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChunkyButton("Ver de novo", Cores.Borda, onShow, Modifier.weight(1f), enabled = ui.phase == PuzzlePhase.SHOWN, horizontalPadding = 8.dp)
-                ChunkyButton("Próximo", color, onContinue, Modifier.weight(1f), horizontalPadding = 8.dp)
+                ChunkyButton(tr("Ver de novo"), Cores.Borda, onShow, Modifier.weight(1f), enabled = ui.phase == PuzzlePhase.SHOWN, horizontalPadding = 8.dp)
+                ChunkyButton(tr("Próximo"), color, onContinue, Modifier.weight(1f), horizontalPadding = 8.dp)
             }
             else -> {
-                ChunkyButton("Tentar de novo", color, onRetry, Modifier.fillMaxWidth())
+                ChunkyButton(tr("Tentar de novo"), color, onRetry, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChunkyButton("Mostrar jogada", Cores.Azul, onShow, Modifier.weight(1.6f), horizontalPadding = 8.dp)
-                    ChunkyButton("Pular", Cores.Borda, onContinue, Modifier.weight(1f), horizontalPadding = 8.dp)
+                    ChunkyButton(tr("Mostrar jogada"), Cores.Azul, onShow, Modifier.weight(1.6f), horizontalPadding = 8.dp)
+                    ChunkyButton(tr("Pular"), Cores.Borda, onContinue, Modifier.weight(1f), horizontalPadding = 8.dp)
                 }
             }
         }
@@ -266,15 +267,15 @@ private fun SessionEnd(vm: PuzzleViewModel, ui: PuzzleUi, onExit: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Text("Sessão completa", style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
+            Text(tr("Sessão completa"), style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard("ACERTOS", "${ui.sessionCorrect}/${PuzzleViewModel.SESSION_SIZE}", Cores.Verde, Modifier.weight(1f))
-                StatCard("RATING", "${ui.rating}", Cores.Azul, Modifier.weight(1f))
-                StatCard("VARIAÇÃO", (if (change >= 0) "+" else "") + change, if (change >= 0) Cores.Verde else Cores.Vermelho, Modifier.weight(1f))
+                StatCard(tr("ACERTOS"), "${ui.sessionCorrect}/${PuzzleViewModel.SESSION_SIZE}", Cores.Verde, Modifier.weight(1f))
+                StatCard(tr("RATING"), "${ui.rating}", Cores.Azul, Modifier.weight(1f))
+                StatCard(tr("VARIAÇÃO"), (if (change >= 0) "+" else "") + change, if (change >= 0) Cores.Verde else Cores.Vermelho, Modifier.weight(1f))
             }
             Spacer(Modifier.height(24.dp))
-            ChunkyButton("Mais puzzles", Cores.Verde, { vm.newSession() }, Modifier.fillMaxWidth())
-            ChunkyButton("Início", Cores.Borda, onExit, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Mais puzzles"), Cores.Verde, { vm.newSession() }, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Início"), Cores.Borda, onExit, Modifier.fillMaxWidth())
         }
     }
 }

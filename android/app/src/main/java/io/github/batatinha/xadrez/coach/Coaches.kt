@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.ui.graphics.Color
 import io.github.batatinha.xadrez.bots.Accessory
 
@@ -25,8 +26,8 @@ enum class CoachGender { MALE, FEMALE }
 /** Personalidade do treinador: rosto, voz e falas próprias. */
 data class Coach(
     val id: String,
-    val name: String,
-    val tagline: String,
+    private val namePt: String,
+    private val taglinePt: String,
     val face: Color,
     val accent: Color,
     val accessory: Accessory,
@@ -35,21 +36,25 @@ data class Coach(
     val speechRate: Float,
     /** Tom da fala no TTS. */
     val speechPitch: Float,
-    val lines: Map<CoachEvent, List<String>>,
-)
+    private val linesPt: Map<CoachEvent, List<String>>,
+) {
+    val name: String get() = tr(namePt)
+    val tagline: String get() = tr(taglinePt)
+    val lines: Map<CoachEvent, List<String>> get() = linesPt.mapValues { (_, l) -> l.map { tr(it) } }
+}
 
 object Coaches {
     val GAMBITO = Coach(
         id = "gambito",
-        name = "Seu Gambito",
-        tagline = "Paciência de quem já viu de tudo",
+        namePt = "Seu Gambito",
+        taglinePt = "Paciência de quem já viu de tudo",
         face = Color(0xFFE6BE9A),
         accent = Color(0xFF7B4DD6),
         accessory = Accessory.BERET,
         gender = CoachGender.MALE,
         speechRate = 0.90f,
         speechPitch = 0.92f,
-        lines = mapOf(
+        linesPt = mapOf(
             CoachEvent.START to listOf(
                 "Senta aí, meu jovem. Xadrez é paciência: um lance de cada vez.",
                 "Hoje a gente treina sem pressa. Eu sopro as ideias, você joga.",
@@ -126,15 +131,15 @@ object Coaches {
 
     val TEO = Coach(
         id = "teo",
-        name = "Téo Tática",
-        tagline = "Olho vivo em garfos e cravadas",
+        namePt = "Téo Tática",
+        taglinePt = "Olho vivo em garfos e cravadas",
         face = Color(0xFFC88A5E),
         accent = Color(0xFFFF4B4B),
         accessory = Accessory.CAP,
         gender = CoachGender.MALE,
         speechRate = 1.12f,
         speechPitch = 1.04f,
-        lines = mapOf(
+        linesPt = mapOf(
             CoachEvent.START to listOf(
                 "E aí, bora treinar tática? Fica de olho nos garfos!",
                 "Chegou o Téo! Eu falo rápido, você pensa rápido. Bora?",
@@ -211,15 +216,15 @@ object Coaches {
 
     val IRIS = Coach(
         id = "iris",
-        name = "Mestra Íris",
-        tagline = "Plano antes do lance, sempre",
+        namePt = "Mestra Íris",
+        taglinePt = "Plano antes do lance, sempre",
         face = Color(0xFF9C6B4E),
         accent = Color(0xFF1CB0F6),
         accessory = Accessory.TEACHER,
         gender = CoachGender.FEMALE,
         speechRate = 0.99f,
         speechPitch = 1.02f,
-        lines = mapOf(
+        linesPt = mapOf(
             CoachEvent.START to listOf(
                 "Vamos treinar com calma. Antes de cada lance, pergunte: o que meu oponente quer?",
                 "Olá! Hoje vou comentar suas decisões e ajudar a construir um plano.",
@@ -296,15 +301,15 @@ object Coaches {
 
     val LEO = Coach(
         id = "leo",
-        name = "Léo Lance",
-        tagline = "Seu parceiro de treino, sempre na torcida",
+        namePt = "Léo Lance",
+        taglinePt = "Seu parceiro de treino, sempre na torcida",
         face = Color(0xFFF2C6A0),
         accent = Color(0xFF2EC4B6),
         accessory = Accessory.HEADSET,
         gender = CoachGender.MALE,
         speechRate = 1.06f,
         speechPitch = 0.98f,
-        lines = mapOf(
+        linesPt = mapOf(
             CoachEvent.START to listOf(
                 "E aí, tudo bem? Tô aqui pra te ajudar. Bora?",
                 "E aí! Treino de hoje: você joga, eu comento. Sem pressão.",

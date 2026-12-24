@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.variants
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -51,10 +52,10 @@ fun CrazyModesScreen(theme: BoardTheme, onPick: (Variant) -> Unit, onBack: () ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onBack)
             Spacer(Modifier.width(8.dp))
-            Text("Modos malucos", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
+            Text(tr("Modos malucos"), style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
         }
         Text(
-            "Variantes de xadrez contra os bots ou em duelo no mesmo celular. Não contam para a escada de bots.",
+            tr("Variantes de xadrez contra os bots ou em duelo no mesmo celular. Não contam para a escada de bots."),
             style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave, modifier = Modifier.padding(horizontal = 4.dp),
         )
         Spacer(Modifier.height(4.dp))

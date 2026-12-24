@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.themes
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -46,20 +47,20 @@ internal fun ThemeEditor(initial: CustomTheme, names: List<String>, close: () ->
         .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = close) { Text("Cancelar", color = Cores.TextoSuave) }
+            TextButton(onClick = close) { Text(tr("Cancelar"), color = Cores.TextoSuave) }
             Spacer(Modifier.weight(1f))
             Button(enabled = draft.name.isNotBlank() && !conflict, onClick = { save(draft) }) {
-                Text("Salvar e usar")
+                Text(tr("Salvar e usar"))
             }
         }
         OutlinedTextField(name, { if (it.length <= 32) name = it.replace("\n", " ") },
             Modifier.fillMaxWidth(), singleLine = true, isError = conflict,
-            label = { Text(if (conflict) "Esse nome já existe" else "Nome do tema") })
+            label = { Text(if (conflict) tr("Esse nome já existe") else tr("Nome do tema")) })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             BoardSample(draft.board(), Modifier.weight(1f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                labels.forEachIndexed { i, title ->
+                labels.map { tr(it) }.forEachIndexed { i, title ->
                     Row(Modifier.fillMaxWidth().clip(rounded).background(Cores.Superficie)
                         .border(2.dp, if (selected == i) Cores.Azul else Color.Transparent, rounded)
                         .clickable { selected = i }.padding(8.dp).heightIn(min = 28.dp),
@@ -77,7 +78,7 @@ internal fun ThemeEditor(initial: CustomTheme, names: List<String>, close: () ->
         }
         if (selected >= 2) {
             val index = selected - 2
-            Text("Reflexo da peça · ${shine[index]}%", color = Cores.Texto)
+            Text(tr("Reflexo da peça · %s%%", shine[index]), color = Cores.Texto)
             Slider(shine[index].toFloat(), { v -> shine = shine.copyOf().also { it[index] = v.roundToInt() } },
                 valueRange = 0f..100f)
         }
@@ -85,7 +86,7 @@ internal fun ThemeEditor(initial: CustomTheme, names: List<String>, close: () ->
             colors = colors.copyOf().also { it[selected] = initial.colors[selected] }
             if (selected >= 2) shine = shine.copyOf().also { it[selected-2] = initial.shine[selected-2] }
             reset++
-        }) { Text("Restaurar esta cor", color = Cores.TextoSuave) }
+        }) { Text(tr("Restaurar esta cor"), color = Cores.TextoSuave) }
     }
 }
 
@@ -96,9 +97,9 @@ private fun Picker(argb: Int, change: (Int) -> Unit) {
     var saturation by rememberSaveable { mutableFloatStateOf(hsv[1]) }
     var brightness by rememberSaveable { mutableFloatStateOf(hsv[2]) }
     fun update() { change(Color.hsv(hue, saturation, brightness).toArgb()) }
-    Text("Cor · #%06X".format(argb and 0xFFFFFF), color = Cores.Texto)
+    Text(tr("Cor · %s", "#%06X".format(argb and 0xFFFFFF)), color = Cores.Texto)
     Canvas(Modifier.fillMaxWidth().height(124.dp).clip(rounded)
-        .semantics { contentDescription = "Ajustar saturação e brilho" }
+        .semantics { contentDescription = tr("Ajustar saturação e brilho") }
         .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown()
@@ -118,15 +119,15 @@ private fun Picker(argb: Int, change: (Int) -> Unit) {
         drawCircle(Color.Black, 8.dp.toPx(), center, style = Stroke(4.dp.toPx()))
         drawCircle(Color.White, 8.dp.toPx(), center, style = Stroke(2.dp.toPx()))
     }
-    ColorTrack("Matiz", hue / 360f, (0..6).map { Color.hsv(it * 60f, 1f, 1f) }) {
+    ColorTrack(tr("Matiz"), hue / 360f, (0..6).map { Color.hsv(it * 60f, 1f, 1f) }) {
         hue = it * 360f
         update()
     }
-    ColorTrack("Saturação", saturation, listOf(Color.White, Color.hsv(hue, 1f, 1f))) {
+    ColorTrack(tr("Saturação"), saturation, listOf(Color.White, Color.hsv(hue, 1f, 1f))) {
         saturation = it
         update()
     }
-    ColorTrack("Brilho", brightness, listOf(Color.Black, Color.hsv(hue, saturation, 1f))) {
+    ColorTrack(tr("Brilho"), brightness, listOf(Color.Black, Color.hsv(hue, saturation, 1f))) {
         brightness = it
         update()
     }
@@ -135,7 +136,7 @@ private fun Picker(argb: Int, change: (Int) -> Unit) {
 @Composable
 private fun ColorTrack(title: String, value: Float, stops: List<Color>, change: (Float) -> Unit) {
     Column {
-        Text(if (title == "Matiz") "$title · ${(value * 360).roundToInt()}°"
+        Text(if (title == tr("Matiz")) "$title · ${(value * 360).roundToInt()}°"
             else "$title · ${(value * 100).roundToInt()}%", color = Cores.Texto)
         Box(contentAlignment = Alignment.Center) {
             Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.horizontalGradient(stops), rounded))

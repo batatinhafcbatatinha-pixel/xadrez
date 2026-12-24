@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,14 +79,14 @@ fun CoachSetupScreen(
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             BackArrow(onBack)
             Spacer(Modifier.width(8.dp))
-            Text("Treinador", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
+            Text(tr("Treinador"), style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
         }
         Text(
-            "Escolha seu treinador e jogue uma partida com comentários em tempo real, dicas e voz.",
+            tr("Escolha seu treinador e jogue uma partida com comentários em tempo real, dicas e voz."),
             style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave,
             modifier = Modifier.padding(horizontal = 20.dp),
         )
-        SetupLabel("TREINADOR")
+        SetupLabel(tr("TREINADOR"))
         HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 10.dp) { page ->
             CoachCard(Coaches.all[page], active = page == pager.currentPage)
         }
@@ -95,25 +96,25 @@ fun CoachSetupScreen(
                 Box(Modifier.padding(3.dp).size(w.dp, 6.dp).background(if (i == pager.currentPage) Cores.Texto else Cores.Borda, CircleShape))
             }
         }
-        SetupLabel("NÍVEL DO TREINADOR")
+        SetupLabel(tr("NÍVEL DO TREINADOR"))
         OptionGrid(
             CoachLevels.all.map { GridOption(it.label, it.name) },
             CoachLevels.all.indexOf(level),
             columns = 3,
             modifier = Modifier.padding(horizontal = 20.dp),
         ) { level = CoachLevels.all[it] }
-        SetupLabel("SUA COR")
+        SetupLabel(tr("SUA COR"))
         OptionGrid(
             SideChoice.entries.map { GridOption(it.label) },
             SideChoice.entries.indexOf(side),
             columns = 3,
             modifier = Modifier.padding(horizontal = 20.dp),
         ) { side = SideChoice.entries[it] }
-        SetupLabel("TEMPO (MINUTOS + SEGUNDOS POR LANCE)")
+        SetupLabel(tr("TEMPO (MINUTOS + SEGUNDOS POR LANCE)"))
         TimePicker(time, Modifier.padding(horizontal = 20.dp)) { time = it }
 
         ChunkyButton(
-            "Treinar com ${coach.name}", Cores.Verde,
+            tr("Treinar com %s", coach.name), Cores.Verde,
             {
                 prefs.coachId = coach.id
                 prefs.coachLevel = level.elo

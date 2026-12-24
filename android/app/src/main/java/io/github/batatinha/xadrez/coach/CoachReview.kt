@@ -1,5 +1,7 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.localSan
+import io.github.batatinha.xadrez.i18n.tr
 import io.github.batatinha.xadrez.engine.EngineLine
 import io.github.batatinha.xadrez.engine.ChessEngine
 import io.github.batatinha.xadrez.rules.Variant
@@ -21,13 +23,12 @@ import io.github.batatinha.xadrez.rules.isInCheck
 import io.github.batatinha.xadrez.rules.legalMoves
 import io.github.batatinha.xadrez.rules.play
 import io.github.batatinha.xadrez.rules.san
-import io.github.batatinha.xadrez.rules.toPortugueseSan
 import kotlinx.coroutines.CancellationException
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
 /** Classificação de lance na análise pós-partida, com símbolo no estilo de revisão de xadrez. */
-enum class ReviewQuality(val label: String, val symbol: String) {
+enum class ReviewQuality(private val pt: String, val symbol: String) {
     BRILLIANT("Brilhante", "!!"),
     GREAT("Ótimo", "!"),
     TRICKY("Lance astuto", "!?"),
@@ -37,7 +38,9 @@ enum class ReviewQuality(val label: String, val symbol: String) {
     FORCED("Lance forçado", "□"),
     INACCURACY("Imprecisão", "?!"),
     MISTAKE("Erro", "?"),
-    BLUNDER("Vacilo", "??"),
+    BLUNDER("Vacilo", "??");
+
+    val label: String get() = tr(pt)
 }
 
 data class ReviewedMove(
@@ -98,7 +101,7 @@ internal class ReviewSession(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                current.value = current.value?.copy(loading = false, failure = "Não foi possível concluir a análise.")
+                current.value = current.value?.copy(loading = false, failure = tr("Não foi possível concluir a análise."))
             }
         }
     }
@@ -132,7 +135,7 @@ object CoachReviewer {
             val nextFen = game.position.toFen()
             val afterLines = if (game.outcome == null) safeAnalyze(analyze, nextFen, game.position) else emptyList()
             val item = classifyMove(
-                i, before, game.outcome, played.move, played.san.toPortugueseSan(),
+                i, before, game.outcome, played.move, played.san.localSan(),
                 beforeLines, afterLines, playerSide, fen, nextFen,
                 recapture = played.captured != null && lastCapture == played.landing,
             )
@@ -171,7 +174,7 @@ object CoachReviewer {
         }
         val beforeFen = before.toFen()
         val item = classifyMove(
-            ply, before, outcome, last.move, last.san.toPortugueseSan(),
+            ply, before, outcome, last.move, last.san.localSan(),
             safeAnalyze(analyze, beforeFen, before), replies, last.moved.side, beforeFen, fen,
             recapture = last.captured != null && previous?.captured != null && previous.landing == last.landing,
         )
@@ -206,7 +209,7 @@ object CoachReviewer {
     ): ReviewedMove {
         val mover = beforePos.sideToMove
         val before = beforeLines.firstOrNull()
-        val bestSan = before?.move?.let { runCatching { beforePos.san(it).toPortugueseSan() }.getOrNull() }
+        val bestSan = before?.move?.let { runCatching { beforePos.san(it).localSan() }.getOrNull() }
         val won = outcome?.winner == mover
         val lost = outcome?.winner == mover.other
         val variant = beforePos.variant
@@ -233,22 +236,22 @@ object CoachReviewer {
         ) trickyThreat(beforePos, move, before.move, afterLines) else null
         val quality = if (trick != null) ReviewQuality.TRICKY else baseQuality
         val comment = when {
-            trick != null -> "$playedSan cria ${trick.description}. Uma resposta imprecisa pode custar caro."
+            trick != null -> tr("%s cria %s. Uma resposta imprecisa pode custar caro.", playedSan, trick.description)
             outcome is Outcome.VariantWin -> {
-                val side = if (outcome.winner == Side.WHITE) "Brancas" else "Pretas"
-                "$playedSan encerra a partida. $side vencem pela regra da variante (${outcome.reason})."
+                val side = if (outcome.winner == Side.WHITE) tr("Brancas") else tr("Pretas")
+                tr("%s encerra a partida. %s vencem pela regra da variante (%s).", playedSan, side, tr(outcome.reason))
             }
-            outcome is Outcome.VariantDraw -> "Empate após $playedSan (${outcome.reason})."
-            outcome is Outcome.Checkmate -> "Xeque-mate! $playedSan encerra a partida."
-            outcome == Outcome.Stalemate -> "$playedSan afoga o rei e empata a partida."
-            outcome == Outcome.Threefold -> "$playedSan empata por repetição de posição."
-            outcome == Outcome.Insufficient -> "$playedSan deixa material insuficiente para dar mate."
-            outcome == Outcome.FiftyMoves -> "$playedSan empata pela regra dos 50 lances."
+            outcome is Outcome.VariantDraw -> tr("Empate após %s (%s).", playedSan, tr(outcome.reason))
+            outcome is Outcome.Checkmate -> tr("Xeque-mate! %s encerra a partida.", playedSan)
+            outcome == Outcome.Stalemate -> tr("%s afoga o rei e empata a partida.", playedSan)
+            outcome == Outcome.Threefold -> tr("%s empata por repetição de posição.", playedSan)
+            outcome == Outcome.Insufficient -> tr("%s deixa material insuficiente para dar mate.", playedSan)
+            outcome == Outcome.FiftyMoves -> tr("%s empata pela regra dos 50 lances.", playedSan)
             variant == Variants.STANDARD && quality != null && lossCp > 0 && (before?.mate ?: 0) > 0 && score != null && score <= 0 ->
-                "$playedSan deixa escapar um mate forçado. $bestSan garantia o mate."
+                tr("%s deixa escapar um mate forçado. %s garantia o mate.", playedSan, bestSan)
             variant == Variants.STANDARD && quality != null && lossCp > 0 && (playedLine?.mate?.let { it < 0 }
                 ?: ((afterLines.firstOrNull()?.mate ?: 0) > 0)) ->
-                "$playedSan permite mate forçado. O melhor era $bestSan."
+                tr("%s permite mate forçado. O melhor era %s.", playedSan, bestSan)
             else -> reviewComment(quality, playedSan, bestSan)
         }
         return ReviewedMove(
@@ -270,8 +273,10 @@ object CoachReviewer {
         )
     }
 
-    private enum class Threat(val description: String) {
-        FORK("um ataque duplo"), MATE("uma ameaça de mate"), SACRIFICE("uma armadilha com sacrifício"),
+    private enum class Threat(private val pt: String) {
+        FORK("um ataque duplo"), MATE("uma ameaça de mate"), SACRIFICE("uma armadilha com sacrifício");
+
+        val description: String get() = tr(pt)
     }
 
     // Sem dados de popularidade por rating, usamos a diferença entre as duas melhores defesas.
@@ -385,32 +390,32 @@ object CoachReviewer {
     }
 
     fun reviewComment(quality: ReviewQuality?, playedSan: String, bestSan: String?): String {
-        if (quality == null) return "Sem análise do motor para este lance."
+        if (quality == null) return tr("Sem análise do motor para este lance.")
         val best = bestSan ?: playedSan
         return when (quality) {
-            ReviewQuality.FORCED -> "$playedSan era o único lance legal."
+            ReviewQuality.FORCED -> tr("%s era o único lance legal.", playedSan)
             ReviewQuality.BRILLIANT ->
-                "Lance brilhante! $playedSan é um sacrifício que funciona."
-            ReviewQuality.TRICKY -> "$playedSan cria uma ameaça difícil de responder."
+                tr("Lance brilhante! %s é um sacrifício que funciona.", playedSan)
+            ReviewQuality.TRICKY -> tr("%s cria uma ameaça difícil de responder.", playedSan)
             ReviewQuality.GREAT ->
-                "Ótimo lance! $playedSan supera as outras opções analisadas."
+                tr("Ótimo lance! %s supera as outras opções analisadas.", playedSan)
             ReviewQuality.BEST ->
-                "Melhor lance! $playedSan é exatamente o que a posição pedia."
+                tr("Melhor lance! %s é exatamente o que a posição pedia.", playedSan)
             ReviewQuality.EXCELLENT ->
-                if (best == playedSan) "Excelente! $playedSan resolve bem a posição."
-                else "Excelente! $playedSan é quase tão bom quanto $best."
+                if (best == playedSan) tr("Excelente! %s resolve bem a posição.", playedSan)
+                else tr("Excelente! %s é quase tão bom quanto %s.", playedSan, best)
             ReviewQuality.GOOD ->
-                if (best == playedSan) "Bom lance. $playedSan mantém a posição saudável."
-                else "Bom lance. $playedSan funciona. $best era um pouco mais preciso."
+                if (best == playedSan) tr("Bom lance. %s mantém a posição saudável.", playedSan)
+                else tr("Bom lance. %s funciona. %s era um pouco mais preciso.", playedSan, best)
             ReviewQuality.INACCURACY ->
-                if (best == playedSan) "Imprecisão: $playedSan perde um pouco de precisão."
-                else "Imprecisão: $playedSan deixa passar $best."
+                if (best == playedSan) tr("Imprecisão: %s perde um pouco de precisão.", playedSan)
+                else tr("Imprecisão: %s deixa passar %s.", playedSan, best)
             ReviewQuality.MISTAKE ->
-                if (best == playedSan) "Erro: $playedSan custa vantagem."
-                else "Erro: $playedSan custa vantagem. O melhor era $best."
+                if (best == playedSan) tr("Erro: %s custa vantagem.", playedSan)
+                else tr("Erro: %s custa vantagem. O melhor era %s.", playedSan, best)
             ReviewQuality.BLUNDER ->
-                if (best == playedSan) "Vacilo! $playedSan compromete a partida."
-                else "Vacilo! $playedSan compromete a partida. O melhor era $best."
+                if (best == playedSan) tr("Vacilo! %s compromete a partida.", playedSan)
+                else tr("Vacilo! %s compromete a partida. O melhor era %s.", playedSan, best)
         }
     }
 }

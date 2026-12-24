@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.game
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -50,7 +51,7 @@ fun PromotionPicker(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.scale(pop.value)) {
-            Text("Promover peão", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
+            Text(tr("Promover peão"), style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 options.forEach { t ->
                     Box(

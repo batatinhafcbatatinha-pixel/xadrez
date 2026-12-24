@@ -1,12 +1,13 @@
 package io.github.batatinha.xadrez.puzzles
 
+import io.github.batatinha.xadrez.i18n.localSan
+import io.github.batatinha.xadrez.i18n.tr
 import io.github.batatinha.xadrez.coach.pieceLabel
 import io.github.batatinha.xadrez.rules.Move
 import io.github.batatinha.xadrez.rules.PieceType
 import io.github.batatinha.xadrez.rules.Position
 import io.github.batatinha.xadrez.rules.castleInfo
 import io.github.batatinha.xadrez.rules.san
-import io.github.batatinha.xadrez.rules.toPortugueseSan
 import kotlin.random.Random
 
 data class Puzzle(val id: String, val fen: String, val moves: List<String>, val rating: Int, val themes: List<String>) {
@@ -49,28 +50,28 @@ class PuzzleRepository(private val own: OwnPuzzles, load: () -> List<Puzzle>) {
 
 /** O lance por extenso, com a notação ao lado: "Cavalo de g1 para f3 (Cf3)". */
 fun Position.describe(move: Move): String {
-    val notation = san(move).toPortugueseSan()
-    castleInfo(move)?.let { return (if (it.rook.file > it.king.file) "Roque pequeno" else "Roque grande") + " ($notation)" }
+    val notation = san(move).localSan()
+    castleInfo(move)?.let { return (if (it.rook.file > it.king.file) tr("Roque pequeno") else tr("Roque grande")) + " ($notation)" }
     val piece = pieceAt(move.from)?.type ?: PieceType.PAWN
     val name = pieceLabel(piece).substringAfter(' ').replaceFirstChar { it.uppercase() }
-    val promotion = move.promotion?.let { " e vira " + pieceLabel(it).substringAfter(' ') }.orEmpty()
-    return "$name de ${move.from.name} para ${move.to.name}$promotion ($notation)"
+    val promotion = move.promotion?.let { tr(" e vira %s", pieceLabel(it).substringAfter(' ')) }.orEmpty()
+    return tr("%s de %s para %s%s (%s)", name, move.from.name, move.to.name, promotion, notation)
 }
 
 /** Título curto em português a partir dos temas do Lichess. */
 fun Puzzle.headline(): String = when {
-    "mateIn1" in themes -> "Mate em 1"
-    "mateIn2" in themes -> "Mate em 2"
-    "mateIn3" in themes -> "Mate em 3"
-    "mate" in themes -> "Encontre o mate"
-    "fork" in themes -> "Encontre o garfo"
-    "pin" in themes -> "Aproveite a cravada"
-    "skewer" in themes -> "Encontre o espeto"
-    "hangingPiece" in themes -> "Tem peça de graça"
-    "discoveredAttack" in themes -> "Ataque descoberto"
-    "sacrifice" in themes -> "Hora do sacrifício"
-    "endgame" in themes -> "Final: ache o melhor"
-    "promotion" in themes -> "Promova!"
-    "defensiveMove" in themes -> "Defenda-se"
-    else -> "Encontre o melhor lance"
+    "mateIn1" in themes -> tr("Mate em 1")
+    "mateIn2" in themes -> tr("Mate em 2")
+    "mateIn3" in themes -> tr("Mate em 3")
+    "mate" in themes -> tr("Encontre o mate")
+    "fork" in themes -> tr("Encontre o garfo")
+    "pin" in themes -> tr("Aproveite a cravada")
+    "skewer" in themes -> tr("Encontre o espeto")
+    "hangingPiece" in themes -> tr("Tem peça de graça")
+    "discoveredAttack" in themes -> tr("Ataque descoberto")
+    "sacrifice" in themes -> tr("Hora do sacrifício")
+    "endgame" in themes -> tr("Final: ache o melhor")
+    "promotion" in themes -> tr("Promova!")
+    "defensiveMove" in themes -> tr("Defenda-se")
+    else -> tr("Encontre o melhor lance")
 }

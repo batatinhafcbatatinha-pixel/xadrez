@@ -1,5 +1,7 @@
 package io.github.batatinha.xadrez.puzzles
 
+import io.github.batatinha.xadrez.i18n.localSan
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.batatinha.xadrez.board.BoardController
@@ -11,7 +13,6 @@ import io.github.batatinha.xadrez.rules.Position
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.Square
 import io.github.batatinha.xadrez.rules.san
-import io.github.batatinha.xadrez.rules.toPortugueseSan
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,7 +172,7 @@ class PuzzleViewModel(private val repo: PuzzleRepository, private val prefs: Puz
                 if (c.game.outcome != null) break
                 val move = Move.parseUci(u.puzzle.moves[i])
                 val pos = c.game.position
-                notation += pos.san(move).toPortugueseSan()
+                notation += pos.san(move).localSan()
                 val mine = (i - step) % 2 == 0
                 if (mine) {
                     _ui.value = _ui.value.copy(answer = pos.describe(move), guide = move.from to move.to)
@@ -183,7 +184,7 @@ class PuzzleViewModel(private val repo: PuzzleRepository, private val prefs: Puz
                 c.applyExternal(move)
                 delay(800)
             }
-            val full = if (notation.size > 1) "Sequência: " + notation.joinToString(" ") else _ui.value.answer
+            val full = if (notation.size > 1) tr("Sequência: %s", notation.joinToString(" ")) else _ui.value.answer
             _ui.value = _ui.value.copy(phase = PuzzlePhase.SHOWN, answer = full)
         }
     }

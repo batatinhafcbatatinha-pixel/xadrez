@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.match
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -162,7 +163,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
             )
             if (vm.variant.drops) Pocket(state.position, vm.playerSide, vm.controller, theme, state.selectedDrop, canUse = state.interactive)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Você", style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
+                Text(tr("Você"), style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
                 Spacer(Modifier.width(10.dp))
                 MaterialPill(mine.coerceAtLeast(0))
                 if (vm.variant.checksToWin > 0) { Spacer(Modifier.width(10.dp)); ChecksIndicator(state.position.checksBy(vm.playerSide), vm.variant.checksToWin) }
@@ -172,15 +173,15 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (result == null) {
-                    ChunkyButton("Voltar", Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = vm.canUndo && state.interactive)
+                    ChunkyButton(tr("Voltar"), Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = vm.canUndo && state.interactive)
                     ChunkyButton(
-                        if (confirmResign) "Certeza?" else "Desistir", Cores.Vermelho,
+                        if (confirmResign) tr("Certeza?") else tr("Desistir"), Cores.Vermelho,
                         { if (confirmResign) { vm.resign(); confirmResign = false } else confirmResign = true },
                         Modifier.weight(1f),
                     )
                 } else {
-                    ChunkyButton("Análise", Cores.Azul, openReview, Modifier.weight(1f))
-                    ChunkyButton("Resultado", Cores.Verde, { showResult = true }, Modifier.weight(1f))
+                    ChunkyButton(tr("Análise"), Cores.Azul, openReview, Modifier.weight(1f))
+                    ChunkyButton(tr("Resultado"), Cores.Verde, { showResult = true }, Modifier.weight(1f))
                 }
             }
         }
@@ -218,9 +219,9 @@ private fun PointsBar(points: Int) {
         Box(Modifier.size(14.dp).background(color, CircleShape))
         Spacer(Modifier.width(8.dp))
         val label = when {
-            points > 0 -> "+$points PONTOS"
-            points < 0 -> "$points PONTOS"
-            else -> "0 PONTOS"
+            points > 0 -> tr("+%s PONTOS", points)
+            points < 0 -> tr("%s PONTOS", points)
+            else -> tr("0 PONTOS")
         }
         Text(label, style = MaterialTheme.typography.labelLarge, color = if (points == 0) Cores.TextoSuave else color,
             modifier = Modifier.offset(y = ((1 - pop.value) * 6).dp))
@@ -262,20 +263,20 @@ private fun MatchResultSheet(
     val winner = outcome.winner
     val won = winner == vm.playerSide
     val title = when {
-        won -> "Vitória!"
-        winner != null -> "Derrota"
-        else -> "Empate"
+        won -> tr("Vitória!")
+        winner != null -> tr("Derrota")
+        else -> tr("Empate")
     }
     val reason = when (outcome) {
-        is Outcome.Checkmate -> "por xeque-mate"
-        is Outcome.Resign -> "por desistência"
-        is Outcome.Timeout -> "o tempo acabou"
-        Outcome.Stalemate -> "por afogamento"
-        Outcome.Threefold -> "por repetição"
-        Outcome.FiftyMoves -> "pela regra dos 50 lances"
-        Outcome.Insufficient -> "material insuficiente"
-        is Outcome.VariantWin -> outcome.reason
-        is Outcome.VariantDraw -> outcome.reason
+        is Outcome.Checkmate -> tr("por xeque-mate")
+        is Outcome.Resign -> tr("por desistência")
+        is Outcome.Timeout -> tr("o tempo acabou")
+        Outcome.Stalemate -> tr("por afogamento")
+        Outcome.Threefold -> tr("por repetição")
+        Outcome.FiftyMoves -> tr("pela regra dos 50 lances")
+        Outcome.Insufficient -> tr("material insuficiente")
+        is Outcome.VariantWin -> tr(outcome.reason)
+        is Outcome.VariantDraw -> tr(outcome.reason)
     }
     val slide = remember { Animatable(1f) }
     val confetti = remember { Animatable(0f) }
@@ -307,12 +308,12 @@ private fun MatchResultSheet(
                 Spacer(Modifier.width(6.dp))
                 SpeechBubble(line)
             }
-            if (won) Text("Próximo desafio liberado!", style = MaterialTheme.typography.titleMedium, color = Cores.Amarelo, textAlign = TextAlign.Center)
-            ChunkyButton("Analisar partida", Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
-            ChunkyButton("Revanche", Cores.Verde, onRematch, Modifier.fillMaxWidth().padding(top = 4.dp))
+            if (won) Text(tr("Próximo desafio liberado!"), style = MaterialTheme.typography.titleMedium, color = Cores.Amarelo, textAlign = TextAlign.Center)
+            ChunkyButton(tr("Analisar partida"), Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Revanche"), Cores.Verde, onRematch, Modifier.fillMaxWidth().padding(top = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChunkyButton("Ver tabuleiro", Cores.Borda, onViewBoard, Modifier.weight(1f))
-                ChunkyButton("Início", Cores.Azul, onHome, Modifier.weight(1f))
+                ChunkyButton(tr("Ver tabuleiro"), Cores.Borda, onViewBoard, Modifier.weight(1f))
+                ChunkyButton(tr("Início"), Cores.Azul, onHome, Modifier.weight(1f))
             }
             Spacer(Modifier.height(4.dp))
         }

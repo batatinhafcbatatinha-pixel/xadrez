@@ -1,5 +1,7 @@
 package io.github.batatinha.xadrez.match
 
+import io.github.batatinha.xadrez.i18n.tr
+
 /** Tempo por jogador + incremento por lance. minutes = 0 significa sem limite. */
 data class TimeControl(val minutes: Int, val incrementSec: Int = 0) {
     val unlimited: Boolean get() = minutes == 0
@@ -15,13 +17,13 @@ data class TimeControl(val minutes: Int, val incrementSec: Int = 0) {
 
     /** Categoria pelo tempo estimado de uma partida de 40 lances. */
     val category: String get() {
-        if (unlimited) return "livre"
+        if (unlimited) return tr("livre")
         val est = minutes * 60 + 40 * incrementSec
         return when {
-            est < 180 -> "bullet"
-            est < 480 -> "blitz"
-            est < 1500 -> "rápida"
-            else -> "clássica"
+            est < 180 -> tr("bullet")
+            est < 480 -> tr("blitz")
+            est < 1500 -> tr("rápida")
+            else -> tr("clássica")
         }
     }
 

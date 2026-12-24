@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -151,7 +152,7 @@ fun CoachScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(vm.coach.name, style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
                 Spacer(Modifier.width(8.dp))
-                LevelPill("Nível ${vm.level.label}")
+                LevelPill(tr("Nível %s", vm.level.label))
                 Spacer(Modifier.weight(1f))
                 AnalysisOptions(compact = true)
                 VoiceToggle(voiceOn, vm::toggleVoice)
@@ -171,22 +172,22 @@ fun CoachScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChunkyButton(
                     when (hint?.stage) {
-                        1 -> "Mais dica"
-                        2 -> "Limpar"
-                        else -> "Dica"
+                        1 -> tr("Mais dica")
+                        2 -> tr("Limpar")
+                        else -> tr("Dica")
                     },
                     Cores.Azul,
                     { vm.hint() }, Modifier.weight(1f),
                     enabled = vm.canHint, horizontalPadding = 8.dp,
                 )
                 ChunkyButton(
-                    "Desfazer", Cores.Borda,
+                    tr("Desfazer"), Cores.Borda,
                     { voice.stop(); vm.undo() }, Modifier.weight(1f),
                     enabled = vm.canUndo, horizontalPadding = 8.dp,
                 )
                 if (result == null) {
                     ChunkyButton(
-                        if (confirmResign) "Certeza?" else "Desistir", Cores.Vermelho,
+                        if (confirmResign) tr("Certeza?") else tr("Desistir"), Cores.Vermelho,
                         {
                             if (confirmResign) {
                                 vm.resign()
@@ -197,7 +198,7 @@ fun CoachScreen(
                     )
                 } else {
                     ChunkyButton(
-                        "Análise", Cores.Azul,
+                        tr("Análise"), Cores.Azul,
                         {
                             voice.stop()
                             showResult = false
@@ -206,7 +207,7 @@ fun CoachScreen(
                         Modifier.weight(1f), horizontalPadding = 8.dp,
                     )
                     ChunkyButton(
-                        "Resultado", Cores.Verde, { showResult = true },
+                        tr("Resultado"), Cores.Verde, { showResult = true },
                         Modifier.weight(1f), horizontalPadding = 8.dp,
                     )
                 }
@@ -321,8 +322,8 @@ private fun InfoRow(
                 Text(
                     when {
                         !active -> ""
-                        turn == vm.playerSide -> "Sua vez"
-                        else -> "Treinador pensando..."
+                        turn == vm.playerSide -> tr("Sua vez")
+                        else -> tr("Treinador pensando...")
                     },
                     style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave,
                 )
@@ -368,28 +369,28 @@ private fun CoachResultSheet(
     val winner = outcome.winner
     val won = winner == vm.playerSide
     val title = when {
-        won -> "Vitória!"
-        winner != null -> "Derrota"
-        else -> "Empate"
+        won -> tr("Vitória!")
+        winner != null -> tr("Derrota")
+        else -> tr("Empate")
     }
     val reason = when (outcome) {
-        is Outcome.Checkmate -> "por xeque-mate"
-        is Outcome.Resign -> "por desistência"
-        is Outcome.Timeout -> "o tempo acabou"
-        Outcome.Stalemate -> "por afogamento"
-        Outcome.Threefold -> "por repetição"
-        Outcome.FiftyMoves -> "pela regra dos 50 lances"
-        Outcome.Insufficient -> "material insuficiente"
-        is Outcome.VariantWin -> outcome.reason
-        is Outcome.VariantDraw -> outcome.reason
+        is Outcome.Checkmate -> tr("por xeque-mate")
+        is Outcome.Resign -> tr("por desistência")
+        is Outcome.Timeout -> tr("o tempo acabou")
+        Outcome.Stalemate -> tr("por afogamento")
+        Outcome.Threefold -> tr("por repetição")
+        Outcome.FiftyMoves -> tr("pela regra dos 50 lances")
+        Outcome.Insufficient -> tr("material insuficiente")
+        is Outcome.VariantWin -> tr(outcome.reason)
+        is Outcome.VariantDraw -> tr(outcome.reason)
     }
     fun qtd(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
     val resumo = buildList {
-        if (stats.best > 0) add(qtd(stats.best, "ótimo", "ótimos"))
-        if (stats.good > 0) add(qtd(stats.good, "bom", "bons"))
-        if (stats.inaccuracy > 0) add(qtd(stats.inaccuracy, "imprecisão", "imprecisões"))
-        if (stats.mistake > 0) add(qtd(stats.mistake, "erro", "erros"))
-        if (stats.blunder > 0) add(qtd(stats.blunder, "vacilo", "vacilos"))
+        if (stats.best > 0) add(qtd(stats.best, tr("ótimo"), tr("ótimos")))
+        if (stats.good > 0) add(qtd(stats.good, tr("bom"), tr("bons")))
+        if (stats.inaccuracy > 0) add(qtd(stats.inaccuracy, tr("imprecisão"), tr("imprecisões")))
+        if (stats.mistake > 0) add(qtd(stats.mistake, tr("erro"), tr("erros")))
+        if (stats.blunder > 0) add(qtd(stats.blunder, tr("vacilo"), tr("vacilos")))
     }.joinToString(" · ")
 
     val slide = remember { Animatable(1f) }
@@ -428,13 +429,13 @@ private fun CoachResultSheet(
                 Text(resumo, style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave, textAlign = TextAlign.Center)
             }
             if (stats.hints > 0) {
-                Text("Dicas usadas: ${stats.hints}", style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave)
+                Text(tr("Dicas usadas: %s", stats.hints), style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave)
             }
-            ChunkyButton("Analisar partida", Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
-            ChunkyButton("Revanche", Cores.Verde, onRematch, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Analisar partida"), Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Revanche"), Cores.Verde, onRematch, Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChunkyButton("Ver tabuleiro", Cores.Borda, onViewBoard, Modifier.weight(1f))
-                ChunkyButton("Início", Cores.Azul, onHome, Modifier.weight(1f))
+                ChunkyButton(tr("Ver tabuleiro"), Cores.Borda, onViewBoard, Modifier.weight(1f))
+                ChunkyButton(tr("Início"), Cores.Azul, onHome, Modifier.weight(1f))
             }
             Spacer(Modifier.heightIn(min = 4.dp))
         }

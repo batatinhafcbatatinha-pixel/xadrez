@@ -73,7 +73,7 @@ class CoachViewModelTest {
     private val fenAfterE4E5 = start.play(e4).play(e5).toFen()
 
     private val level = CoachLevel(
-        elo = 600, name = "Teste", depth = 2, multiPv = 2,
+        elo = 600, namePt = "Teste", depth = 2, multiPv = 2,
         randomChance = 0f, worstChance = 0f, toleranceCp = 0, noiseCp = 0, thinkMs = 10,
     )
 

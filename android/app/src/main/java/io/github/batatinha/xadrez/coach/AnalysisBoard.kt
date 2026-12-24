@@ -1,5 +1,7 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.Idioma
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +28,6 @@ import io.github.batatinha.xadrez.engine.EngineLine
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.ensureActive
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.tanh
 
@@ -58,33 +59,33 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
     if (compact) {
         IconButton(onClick = { open = true }, modifier = modifier.size(40.dp)) {
             Text("⚙", fontSize = 22.sp, color = if (bar || grades) Cores.Azul else Cores.TextoSuave,
-                modifier = Modifier.semantics { contentDescription = "Configurações" })
+                modifier = Modifier.semantics { contentDescription = tr("Configurações") })
         }
     } else {
         TextButton(onClick = { open = true }, modifier = modifier) {
-            Text("Configurações", color = Cores.Azul)
+            Text(tr("Configurações"), color = Cores.Azul)
         }
     }
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text("Configurações") },
+            title = { Text(tr("Configurações")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Durante a partida", color = Cores.TextoSuave)
-                    Option("Barra de avaliação", bar, prefs::setLiveBar)
-                    Option("Classificar lances ao vivo", grades, prefs::setLiveGrades)
-                    Option("Pre-moves (jogar durante a vez do adversário)", premoves, prefs::setPremoves)
-                    Option("Som de pouco tempo", lowTime, prefs::setLowTimeSound)
+                    Text(tr("Durante a partida"), color = Cores.TextoSuave)
+                    Option(tr("Barra de avaliação"), bar, prefs::setLiveBar)
+                    Option(tr("Classificar lances ao vivo"), grades, prefs::setLiveGrades)
+                    Option(tr("Pre-moves (jogar durante a vez do adversário)"), premoves, prefs::setPremoves)
+                    Option(tr("Som de pouco tempo"), lowTime, prefs::setLowTimeSound)
                     HorizontalDivider()
-                    Text("Adversário (partidas com tempo)", color = Cores.TextoSuave)
-                    Option("Pensar no ritmo de uma pessoa", pace, prefs::setHumanPace)
+                    Text(tr("Adversário (partidas com tempo)"), color = Cores.TextoSuave)
+                    Option(tr("Pensar no ritmo de uma pessoa"), pace, prefs::setHumanPace)
                     HorizontalDivider()
-                    Text("Depois da partida", color = Cores.TextoSuave)
-                    Option("Barra na revisão", review, prefs::setReviewBar)
+                    Text(tr("Depois da partida"), color = Cores.TextoSuave)
+                    Option(tr("Barra na revisão"), review, prefs::setReviewBar)
                 }
             },
-            confirmButton = { TextButton(onClick = { open = false }) { Text("Pronto") } },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(tr("Pronto")) } },
             containerColor = Cores.Superficie,
         )
     }
@@ -101,14 +102,14 @@ internal fun ReviewBarToggle(modifier: Modifier = Modifier) {
             .background(if (on) Cores.Azul.copy(alpha = .16f) else Cores.Superficie)
             .border(1.dp, if (on) Cores.Azul else Cores.Borda, shape)
             .toggleable(on, role = Role.Switch, onValueChange = prefs::setReviewBar)
-            .semantics { contentDescription = "Barra de avaliação" }
+            .semantics { contentDescription = tr("Barra de avaliação") }
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(width = 5.dp, height = 14.dp).clip(RoundedCornerShape(2.dp))
             .background(if (on) Color.White else Cores.TextoSuave))
         Spacer(Modifier.width(5.dp))
-        Text("Barra", style = MaterialTheme.typography.labelMedium, color = if (on) Cores.Azul else Cores.TextoSuave)
+        Text(tr("Barra"), style = MaterialTheme.typography.labelMedium, color = if (on) Cores.Azul else Cores.TextoSuave)
     }
 }
 
@@ -116,7 +117,7 @@ internal fun ReviewBarToggle(modifier: Modifier = Modifier) {
 internal fun ReviewBarOption() {
     val prefs = analysisApp().prefs
     val enabled by prefs.reviewBar.collectAsState()
-    Option("Barra de avaliação", enabled, prefs::setReviewBar)
+    Option(tr("Barra de avaliação"), enabled, prefs::setReviewBar)
 }
 
 internal fun whiteFraction(cp: Int): Float = when {
@@ -134,13 +135,13 @@ private fun EvaluationBar(cp: Int?, flipped: Boolean, modifier: Modifier) {
         value == 100000 -> "1"
         value > 90000 -> "M${100000 - value}"
         value >= 1000 -> "${value / 100}"
-        else -> String.format(Locale.forLanguageTag("pt-BR"), "%.1f", value / 100.0)
+        else -> String.format(Idioma.locale, "%.1f", value / 100.0)
     }
     val description = when {
-        cp == null -> "Sem avaliação"
-        cp == 0 -> "Posição equilibrada"
-        cp > 0 -> "Vantagem das brancas, $label"
-        else -> "Vantagem das pretas, $label"
+        cp == null -> tr("Sem avaliação")
+        cp == 0 -> tr("Posição equilibrada")
+        cp > 0 -> tr("Vantagem das brancas, %s", label)
+        else -> tr("Vantagem das pretas, %s", label)
     }
     val whiteLeads = (cp ?: 0) >= 0
     val top = if (flipped) Color.White else Color.Black

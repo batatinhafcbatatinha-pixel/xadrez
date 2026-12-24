@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.themes
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -60,7 +61,7 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
     val active = items.firstOrNull { it.id == current }
     val draft = editing?.let { CustomTheme.decode(it) }
     if (draft != null) {
-        ThemeEditor(draft, BoardThemes.all.map { it.name } + items.filter { it.id != draft.id }.map { it.name },
+        ThemeEditor(draft, BoardThemes.all.flatMap { listOf(it.name, tr(it.name)) } + items.filter { it.id != draft.id }.map { it.name },
             close = { editing = null }, save = {
                 prefs.saveTheme(it)
                 editing = null
@@ -69,13 +70,13 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
     }
     items.firstOrNull { it.id == removing }?.let { item ->
         AlertDialog(onDismissRequest = { removing = null },
-            title = { Text("Apagar “${item.name}”?") },
-            text = { Text("Se estiver em uso, o tabuleiro voltará ao tema Noite.") },
+            title = { Text(tr("Apagar “%s”?", item.name)) },
+            text = { Text(tr("Se estiver em uso, o tabuleiro voltará ao tema Noite.")) },
             confirmButton = { TextButton(onClick = {
                 prefs.deleteTheme(item.id)
                 removing = null
-            }) { Text("Apagar") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancelar") } })
+            }) { Text(tr("Apagar")) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancelar")) } })
     }
     BackHandler { onBack() }
     Column(
@@ -88,25 +89,25 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
                 drawLine(Cores.TextoSuave, Offset(size.width * 0.2f, size.height / 2), Offset(size.width * 0.7f, size.height), 8f, StrokeCap.Round)
             }
             Spacer(Modifier.width(8.dp))
-            Text("Temas", style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
+            Text(tr("Temas"), style = MaterialTheme.typography.headlineMedium, color = Cores.Texto)
         }
         Button(onClick = {
             val fresh = CustomTheme.create(BoardThemes.byId(active?.base ?: current))
             val number = generateSequence(1) { it + 1 }.first { n ->
-                items.none { it.name.equals("Meu tema $n", ignoreCase = true) }
+                items.none { it.name.equals(tr("Meu tema %s", n), ignoreCase = true) }
             }
-            editing = (active ?: fresh).copy(id = fresh.id, name = "Meu tema $number").encode()
-        }, modifier = Modifier.fillMaxWidth()) { Text("+ Criar a partir do tema atual") }
+            editing = (active ?: fresh).copy(id = fresh.id, name = tr("Meu tema %s", number)).encode()
+        }, modifier = Modifier.fillMaxWidth()) { Text(tr("+ Criar a partir do tema atual")) }
         if (items.isNotEmpty()) {
-            Text("Meus temas", style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
+            Text(tr("Meus temas"), style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
             items.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { item ->
                         Column(Modifier.weight(1f)) {
                             ThemeCard(item.board(), item.id == current, { prefs.setTheme(item.id) }, Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                TextButton(onClick = { editing = item.encode() }) { Text("Editar", color = Cores.Azul) }
-                                TextButton(onClick = { removing = item.id }) { Text("Apagar", color = Cores.TextoSuave) }
+                                TextButton(onClick = { editing = item.encode() }) { Text(tr("Editar"), color = Cores.Azul) }
+                                TextButton(onClick = { removing = item.id }) { Text(tr("Apagar"), color = Cores.TextoSuave) }
                             }
                         }
                     }
@@ -114,7 +115,7 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
                 }
             }
         }
-        Text("Temas do app", style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
+        Text(tr("Temas do app"), style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
         BoardThemes.all.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { t -> ThemeCard(t, t.id == current, { prefs.setTheme(t.id) }, Modifier.weight(1f)) }
@@ -138,7 +139,7 @@ private fun ThemeCard(theme: BoardTheme, selected: Boolean, onClick: () -> Unit,
     ) {
         BoardSample(theme, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(theme.name, style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
+            Text(tr(theme.name), style = MaterialTheme.typography.titleMedium, color = Cores.Texto)
             if (selected) {
                 Spacer(Modifier.width(6.dp))
                 Canvas(Modifier.size(20.dp).background(Cores.Verde, CircleShape).padding(5.dp)) {

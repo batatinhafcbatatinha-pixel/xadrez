@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.rules
 
+import io.github.batatinha.xadrez.i18n.tr
 import kotlin.random.Random
 
 enum class CastlingMode { NONE, STANDARD, CHESS960 }
@@ -7,11 +8,11 @@ enum class CastlingMode { NONE, STANDARD, CHESS960 }
 /** Regras de uma variante. Tudo que muda em relação ao xadrez normal fica aqui. */
 data class Variant(
     val id: String,
-    val name: String,
+    private val namePt: String,
     /** Uma linha para a lista. */
-    val tagline: String,
+    private val taglinePt: String,
     /** Como se joga, em poucas frases. */
-    val rules: String,
+    private val rulesPt: String,
     val files: Int = 8,
     val ranks: Int = 8,
     val startFen: String = STANDARD_FEN,
@@ -37,6 +38,10 @@ data class Variant(
     /** Corrida de reis: xeque proibido; vence quem chega com o rei na última fileira. */
     val racingKings: Boolean = false,
 ) {
+    val name: String get() = tr(namePt)
+    val tagline: String get() = tr(taglinePt)
+    val rules: String get() = tr(rulesPt)
+
     fun startPosition(rng: Random = Random.Default): Position =
         Position.fromFen(if (randomStart) Variants.random960Fen(rng) else startFen, this)
 

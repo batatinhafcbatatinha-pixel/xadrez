@@ -1,12 +1,13 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.tr
 import io.github.batatinha.xadrez.bots.BotStyle
 import io.github.batatinha.xadrez.bots.BrainProfile
 
 /** Força do treinador (e do adversário que ele representa) em um nível amigável. */
 data class CoachLevel(
     val elo: Int,
-    val name: String,
+    private val namePt: String,
     val depth: Int,
     val multiPv: Int,
     val randomChance: Float,
@@ -18,13 +19,14 @@ data class CoachLevel(
     /** Tempo de busca por lance; só o nível máximo usa (sem limite de força). */
     val movetimeMs: Int? = null,
 ) {
+    val name: String get() = tr(namePt)
     val profile: BrainProfile get() = BrainProfile(depth, multiPv, randomChance, worstChance, toleranceCp, noiseCp, style, movetimeMs)
 
     /** Stockfish sem nenhuma limitação: sempre o melhor lance que ele encontra. */
     val unlimited: Boolean get() = movetimeMs != null
 
     /** Como o nível aparece na tela. */
-    val label: String get() = if (unlimited) "MÁX" else "$elo"
+    val label: String get() = if (unlimited) tr("MÁX") else "$elo"
 }
 
 object CoachLevels {

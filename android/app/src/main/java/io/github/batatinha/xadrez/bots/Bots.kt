@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.bots
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.ui.graphics.Color
 
 enum class Mood { ANGRY, NEUTRAL, HAPPY, SAD, SHOCKED, SMUG, THINKING }
@@ -46,8 +47,8 @@ enum class Temperament(
 data class Bot(
     val temperament: Temperament,
     val id: String,
-    val name: String,
-    val tagline: String,
+    private val namePt: String,
+    private val taglinePt: String,
     val elo: Int,
     val face: Color,
     val accent: Color,
@@ -63,8 +64,12 @@ data class Bot(
     /** Tempo mínimo "pensando", para parecer gente. */
     val thinkMs: Int,
     val style: BotStyle,
-    val lines: Map<BotEvent, List<String>>,
-)
+    private val linesPt: Map<BotEvent, List<String>>,
+) {
+    val name: String get() = tr(namePt)
+    val tagline: String get() = tr(taglinePt)
+    val lines: Map<BotEvent, List<String>> get() = linesPt.mapValues { (_, l) -> l.map { tr(it) } }
+}
 
 internal fun Bot.reaction(event: BotEvent): Mood = when (event) {
     BotEvent.BOT_LOSES_PIECE, BotEvent.BOT_LOSES_QUEEN -> when (temperament) {
@@ -87,11 +92,11 @@ internal fun Bot.reaction(event: BotEvent): Mood = when (event) {
 object Bots {
     val PIPOCA = Bot(
         temperament = Temperament.PLAYFUL,
-        id = "pipoca", name = "Pipoca", tagline = "Iniciante animado que ataca tudo o que vê", elo = 400,
+        id = "pipoca", namePt = "Pipoca", taglinePt = "Iniciante animado que ataca tudo o que vê", elo = 400,
         face = Color(0xFFFFC14D), accent = Color(0xFF8A5A2B), accessory = Accessory.DOG_EARS,
         depth = 1, multiPv = 6, randomChance = 0.35f, worstChance = 0.15f, toleranceCp = 500, noiseCp = 160, thinkMs = 500,
         style = BotStyle(aggression = 120, queenLove = 30),
-        lines = mapOf(
+        linesPt = mapOf(
             BotEvent.START to listOf(
                 "E aí, bora jogar? Acabei de aprender as regras!",
                 "Vou com tudo! Ainda não sei pra onde, mas vou.",
@@ -160,11 +165,11 @@ object Bots {
 
     val GERTRUDES = Bot(
         temperament = Temperament.WARM,
-        id = "gertrudes", name = "Dona Gertrudes", tagline = "Tricota e defende com calma", elo = 700,
+        id = "gertrudes", namePt = "Dona Gertrudes", taglinePt = "Tricota e defende com calma", elo = 700,
         face = Color(0xFFF2B8A0), accent = Color(0xFFB8B8D9), accessory = Accessory.GRANNY,
         depth = 3, multiPv = 5, randomChance = 0.14f, worstChance = 0.10f, toleranceCp = 260, noiseCp = 110, thinkMs = 1100,
         style = BotStyle(defense = 80, aggression = -20),
-        lines = mapOf(
+        linesPt = mapOf(
             BotEvent.START to listOf(
                 "Senta aqui, meu bem. Quer um bolinho?",
                 "Eu jogava isso com seu avô, sabia?",
@@ -233,11 +238,11 @@ object Bots {
 
     val TICO = Bot(
         temperament = Temperament.FIERY,
-        id = "tico", name = "Tico Turbo", tagline = "Impaciente, provocador e sempre no ataque", elo = 1000,
+        id = "tico", namePt = "Tico Turbo", taglinePt = "Impaciente, provocador e sempre no ataque", elo = 1000,
         face = Color(0xFFC88A5E), accent = Color(0xFFFF4B4B), accessory = Accessory.CAP,
         depth = 5, multiPv = 4, randomChance = 0.06f, worstChance = 0.10f, toleranceCp = 160, noiseCp = 70, thinkMs = 350,
         style = BotStyle(aggression = 90, pawnStorm = 40, queenLove = 40),
-        lines = mapOf(
+        linesPt = mapOf(
             BotEvent.START to listOf(
                 "Segura essa pressão! Hoje eu vim pra atacar.",
                 "Já pensei em 47 lances. Sua vez!",
@@ -306,11 +311,11 @@ object Bots {
 
     val LUCIA = Bot(
         temperament = Temperament.CALM,
-        id = "lucia", name = "Professora Lúcia", tagline = "Calma, paciente e sempre ensinando", elo = 1300,
+        id = "lucia", namePt = "Professora Lúcia", taglinePt = "Calma, paciente e sempre ensinando", elo = 1300,
         face = Color(0xFF9C6B4E), accent = Color(0xFF1CB0F6), accessory = Accessory.TEACHER,
         depth = 8, multiPv = 4, randomChance = 0.02f, worstChance = 0.06f, toleranceCp = 90, noiseCp = 40, thinkMs = 800,
         style = BotStyle(),
-        lines = mapOf(
+        linesPt = mapOf(
             BotEvent.START to listOf(
                 "Vamos com calma. Temos tempo pra pensar.",
                 "Centro, desenvolvimento e rei seguro. Anotou?",
@@ -379,11 +384,11 @@ object Bots {
 
     val BARAO = Bot(
         temperament = Temperament.FORMAL,
-        id = "barao", name = "Barão von Bispo", tagline = "Posicional, elegante e apaixonado por bispos", elo = 1650,
+        id = "barao", namePt = "Barão von Bispo", taglinePt = "Posicional, elegante e apaixonado por bispos", elo = 1650,
         face = Color(0xFFF0D2B8), accent = Color(0xFF7B4DD6), accessory = Accessory.BARON,
         depth = 11, multiPv = 3, randomChance = 0f, worstChance = 0.03f, toleranceCp = 45, noiseCp = 20, thinkMs = 900,
         style = BotStyle(bishopLove = 35, defense = 15),
-        lines = mapOf(
+        linesPt = mapOf(
             BotEvent.START to listOf(
                 "Saudações. Que comece o duelo de cavalheiros.",
                 "Meus bispos estão ansiosos por diagonais abertas.",
@@ -452,11 +457,11 @@ object Bots {
 
     val MADAME = Bot(
         temperament = Temperament.SHY,
-        id = "madame", name = "Madame Xeque", tagline = "Fala baixinho e calcula em silêncio", elo = 2000,
+        id = "madame", namePt = "Madame Xeque", taglinePt = "Fala baixinho e calcula em silêncio", elo = 2000,
         face = Color(0xFFE8C4D8), accent = Color(0xFF2B2B3A), accessory = Accessory.MADAME,
         depth = 14, multiPv = 2, randomChance = 0f, worstChance = 0f, toleranceCp = 15, noiseCp = 8, thinkMs = 700,
         style = BotStyle(aggression = 25),
-        lines = mapOf(
+        linesPt = mapOf(
             BotEvent.START to listOf(
                 "Oi… eu falo baixinho. Vamos jogar?",
                 "Posso começar? Fico um pouco nervosa.",

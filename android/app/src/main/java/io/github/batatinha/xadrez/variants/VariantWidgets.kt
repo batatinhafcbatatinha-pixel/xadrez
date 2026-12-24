@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.variants
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -87,6 +88,6 @@ fun ChecksIndicator(given: Int, total: Int, modifier: Modifier = Modifier) {
             val s by animateFloatAsState(if (on) 1f else 0.8f, spring(dampingRatio = 0.35f, stiffness = 600f), label = "xeque")
             Box(Modifier.size(12.dp).scale(s).background(if (on) Cores.Vermelho else Cores.Borda, CircleShape))
         }
-        Text("xeques", style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave, modifier = Modifier.padding(start = 4.dp))
+        Text(tr("xeques"), style = MaterialTheme.typography.bodyMedium, color = Cores.TextoSuave, modifier = Modifier.padding(start = 4.dp))
     }
 }

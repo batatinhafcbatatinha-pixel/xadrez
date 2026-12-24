@@ -1,12 +1,13 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.Idioma
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import java.util.Locale
 
 /**
- * Escolha da voz do TTS: procura uma voz em português com pistas de gênero no nome/recursos
+ * Escolha da voz do TTS: procura uma voz no idioma do app com pistas de gênero no nome/recursos
  * (ex.: "female", "masculina", nomes próprios), priorizando vozes locais e de qualidade alta.
  */
 object CoachVoicePicker {
@@ -78,8 +79,7 @@ class CoachVoice(context: Context) {
 
     private fun configureLocale() {
         val engine = tts ?: return
-        val ptBr = Locale.Builder().setLanguage("pt").setRegion("BR").build()
-        val result = runCatching { engine.setLanguage(ptBr) }
+        val result = runCatching { engine.setLanguage(Idioma.locale) }
             .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             runCatching { engine.setLanguage(Locale.getDefault()) }
@@ -91,11 +91,11 @@ class CoachVoice(context: Context) {
         configuredCoachId = coach.id
         val engine = tts ?: return
         val voices = runCatching { engine.voices }.getOrNull().orEmpty()
-        val ptVoices = voices.filter {
-            it.locale.language == "pt" && !it.isNetworkConnectionRequired &&
+        val localVoices = voices.filter {
+            it.locale.language == Idioma.locale.language && !it.isNetworkConnectionRequired &&
                 TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
         }
-        val best: Voice? = ptVoices.maxByOrNull { v ->
+        val best: Voice? = localVoices.maxByOrNull { v ->
             val voiceGender = CoachVoicePicker.genderOf(v.name, v.features)
             val match = when {
                 voiceGender == null -> null
@@ -105,7 +105,7 @@ class CoachVoice(context: Context) {
             CoachVoicePicker.score(
                 quality = v.quality,
                 local = !v.isNetworkConnectionRequired,
-                regionBr = v.locale.country.equals("BR", ignoreCase = true),
+                regionBr = v.locale.country.equals(Idioma.locale.country, ignoreCase = true),
                 genderMatch = match,
             )
         }

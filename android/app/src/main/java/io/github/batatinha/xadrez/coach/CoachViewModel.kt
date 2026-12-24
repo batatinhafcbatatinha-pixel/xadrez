@@ -28,7 +28,6 @@ import io.github.batatinha.xadrez.rules.isInCheck
 import io.github.batatinha.xadrez.rules.legalMoves
 import io.github.batatinha.xadrez.rules.play
 import io.github.batatinha.xadrez.rules.san
-import io.github.batatinha.xadrez.rules.toPortugueseSan
 import io.github.batatinha.xadrez.rules.winner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart

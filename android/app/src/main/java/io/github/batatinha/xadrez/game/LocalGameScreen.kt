@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.game
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -82,7 +83,7 @@ fun LocalGameScreen(
         }
         if (reviewing) {
             val review by session.state.collectAsState()
-            GameReviewScreen(review, game.start, null, "Duelo · ${variant.name}", theme,
+            GameReviewScreen(review, game.start, null, tr("Duelo · %s", variant.name), theme,
                 onClose = { reviewing = false; dismissed = false })
         } else {
             var confirmResign by remember { mutableStateOf(false) }
@@ -104,12 +105,12 @@ fun LocalGameScreen(
                                 drawLine(Cores.TextoSuave, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 8f, androidx.compose.ui.graphics.StrokeCap.Round)
                             }
                         }
-                        Text(if (variant == Variants.STANDARD) "2 Jogadores" else variant.name, style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.weight(1f).padding(4.dp))
+                        Text(if (variant == Variants.STANDARD) tr("2 Jogadores") else variant.name, style = MaterialTheme.typography.headlineMedium, color = Cores.Texto, modifier = Modifier.weight(1f).padding(4.dp))
                         AnalysisOptions(compact = true)
                     }
                     Spacer(Modifier.weight(1f))
                     PlayerStrip(
-                        "Pretas", turn == Side.BLACK && outcome == null, -balance,
+                        tr("Pretas"), turn == Side.BLACK && outcome == null, -balance,
                         Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
                     )
                     val v = game.variant
@@ -124,15 +125,15 @@ fun LocalGameScreen(
                     )
                     if (v.drops) Pocket(state.position, Side.WHITE, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.WHITE)
                     if (v.checksToWin > 0) ChecksIndicator(state.position.checksBy(Side.WHITE), v.checksToWin)
-                    PlayerStrip("Brancas", turn == Side.WHITE && outcome == null, balance)
+                    PlayerStrip(tr("Brancas"), turn == Side.WHITE && outcome == null, balance)
                     Spacer(Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ChunkyButton("Voltar", Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = game.history.isNotEmpty())
-                        ChunkyButton(if (rotate) "Desvirar" else "Virar", Cores.Roxo, { vm.toggleRotate() }, Modifier.weight(1f))
+                        ChunkyButton(tr("Voltar"), Cores.Azul, { vm.undo() }, Modifier.weight(1f), enabled = game.history.isNotEmpty())
+                        ChunkyButton(if (rotate) tr("Desvirar") else tr("Virar"), Cores.Roxo, { vm.toggleRotate() }, Modifier.weight(1f))
                         if (outcome != null) {
-                            ChunkyButton("Análise", Cores.Azul, openReview, Modifier.weight(1f), horizontalPadding = 4.dp)
+                            ChunkyButton(tr("Análise"), Cores.Azul, openReview, Modifier.weight(1f), horizontalPadding = 4.dp)
                         } else ChunkyButton(
-                            if (confirmResign) "Certeza?" else "Desistir", Cores.Vermelho,
+                            if (confirmResign) tr("Certeza?") else tr("Desistir"), Cores.Vermelho,
                             { if (confirmResign) { vm.resign(); confirmResign = false } else confirmResign = true },
                             Modifier.weight(1f),
                         )

@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez
 
+import io.github.batatinha.xadrez.i18n.Idioma
 import android.content.Context
 import io.github.batatinha.xadrez.themes.CustomTheme
 import io.github.batatinha.xadrez.board.BoardThemes
@@ -35,6 +36,10 @@ class Prefs(context: Context) : PuzzleProgress {
         _liveGrades.value = on
         sp.edit().putBoolean("notas_partida", on).apply()
     }
+
+    var english: Boolean
+        get() = sp.getBoolean("ingles", Idioma.inglesNoAparelho())
+        set(value) = sp.edit().putBoolean("ingles", value).apply()
 
     var soberInterface: Boolean
         get() = sp.getBoolean("interface_sobria", false)

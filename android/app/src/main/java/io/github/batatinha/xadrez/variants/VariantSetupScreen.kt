@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.variants
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -78,19 +79,19 @@ fun VariantSetupScreen(
             Text(variant.rules, style = MaterialTheme.typography.bodyMedium, color = Cores.Texto, modifier = Modifier.weight(1f))
         }
 
-        Label("ADVERSÁRIO")
+        Label(tr("ADVERSÁRIO"))
         HorizontalPager(state = pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 10.dp) { page ->
             BotCard(Bots.all[page], locked = false, beaten = false, active = page == pager.currentPage)
         }
-        Label("COR")
+        Label(tr("COR"))
         OptionGrid(SideChoice.entries.map { GridOption(it.label) }, SideChoice.entries.indexOf(side), columns = 3, modifier = Modifier.padding(horizontal = 20.dp)) {
             side = SideChoice.entries[it]
         }
-        Label("TEMPO (MINUTOS + SEGUNDOS POR LANCE)")
+        Label(tr("TEMPO (MINUTOS + SEGUNDOS POR LANCE)"))
         TimePicker(time, Modifier.padding(horizontal = 20.dp)) { time = it }
         val bot = Bots.all[pager.currentPage]
         ChunkyButton(
-            "Jogar contra ${bot.name}", Cores.Verde,
+            tr("Jogar contra %s", bot.name), Cores.Verde,
             {
                 prefs.lastTime = time.encode()
                 val s = when (side) {
@@ -102,7 +103,7 @@ fun VariantSetupScreen(
             },
             Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         )
-        ChunkyButton("Duelo no mesmo celular", Cores.Azul, onDuel, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+        ChunkyButton(tr("Duelo no mesmo celular"), Cores.Azul, onDuel, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
         Spacer(Modifier.height(8.dp))
     }
 }

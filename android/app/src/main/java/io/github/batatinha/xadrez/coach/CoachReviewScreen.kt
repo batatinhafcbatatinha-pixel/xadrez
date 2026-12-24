@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -142,12 +143,12 @@ internal fun GameReviewScreen(
     val effects = remember(perspective) { EffectsLayerState().apply { this.perspective = perspective } }
 
     val bubbleText = when {
-        preview -> "O motor sugere ${selected?.bestSan} nesta posição."
+        preview -> tr("O motor sugere %s nesta posição.", selected?.bestSan)
         selected != null -> selected.comment
         failure != null -> failure
-        loading -> if (total > 0) "Analisando a partida... ${moves.size} de $total lances." else "Preparando a análise..."
-        moves.isEmpty() -> "Não houve lances para analisar nesta partida."
-        else -> "Use as setas ou toque em um lance para revisar a partida."
+        loading -> if (total > 0) tr("Analisando a partida... %s de %s lances.", moves.size, total) else tr("Preparando a análise...")
+        moves.isEmpty() -> tr("Não houve lances para analisar nesta partida.")
+        else -> tr("Use as setas ou toque em um lance para revisar a partida.")
     }
 
     Column(
@@ -170,9 +171,9 @@ internal fun GameReviewScreen(
             BackArrow(onClose)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("Análise da partida", style = MaterialTheme.typography.titleLarge, color = Cores.Texto, maxLines = 1)
+                Text(tr("Análise da partida"), style = MaterialTheme.typography.titleLarge, color = Cores.Texto, maxLines = 1)
                 Text(
-                    "$opponent · ${moves.size}/${total.coerceAtLeast(moves.size)} lances",
+                    tr("%s · %s/%s lances", opponent, moves.size, total.coerceAtLeast(moves.size)),
                     style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave, maxLines = 1,
                 )
             }
@@ -183,13 +184,13 @@ internal fun GameReviewScreen(
                             it.side == side && it.quality != null && it.quality != ReviewQuality.FORCED
                         }.map { it.lossCp }
                         CoachReviewer.accuracyPercent(losses)?.let { acc ->
-                            val label = if (side == Side.WHITE) "Brancas" else "Pretas"
+                            val label = if (side == Side.WHITE) tr("Brancas") else tr("Pretas")
                             Text("$label $acc%", style = MaterialTheme.typography.labelMedium, color = Cores.Verde)
                         }
                     }
                 } else review?.accuracy?.let { acc ->
                     Text(
-                        "Precisão $acc%",
+                        tr("Precisão %s%%", acc),
                         style = MaterialTheme.typography.labelLarge,
                         color = Cores.Verde,
                         modifier = Modifier.background(Cores.Verde.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
@@ -245,9 +246,9 @@ internal fun GameReviewScreen(
                     )
                     Text(
                         when {
-                            preview -> "Motor"
-                            playerSide == null -> if (selected.side == Side.WHITE) "Brancas" else "Pretas"
-                            selected.isPlayer -> "Você"
+                            preview -> tr("Motor")
+                            playerSide == null -> if (selected.side == Side.WHITE) tr("Brancas") else tr("Pretas")
+                            selected.isPlayer -> tr("Você")
                             else -> opponent
                         },
                         style = MaterialTheme.typography.labelMedium, color = Cores.TextoSuave, maxLines = 1,
@@ -256,13 +257,13 @@ internal fun GameReviewScreen(
                 if (selected.alternative != null) {
                     TextButton(onClick = { preview = !preview }) {
                         Text(
-                            if (preview) "Ver jogado · ${selected.san}" else "Melhor · ${selected.bestSan}",
+                            if (preview) tr("Ver jogado · %s", selected.san) else tr("Melhor · %s", selected.bestSan),
                             color = Cores.Azul, maxLines = 1,
                         )
                     }
                 }
             } else {
-                Text("Posição inicial", style = MaterialTheme.typography.titleMedium, color = Cores.TextoSuave)
+                Text(tr("Posição inicial"), style = MaterialTheme.typography.titleMedium, color = Cores.TextoSuave)
             }
         }
 
@@ -305,9 +306,9 @@ internal fun GameReviewScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ChunkyButton("⏮", Cores.Borda, { selectedPly = 0 }, Modifier.width(56.dp),
                 enabled = safePly > 0, horizontalPadding = 4.dp)
-            ChunkyButton("◀ Anterior", Cores.Borda, { step(-1) }, Modifier.weight(1f),
+            ChunkyButton(tr("◀ Anterior"), Cores.Borda, { step(-1) }, Modifier.weight(1f),
                 enabled = safePly > 0, horizontalPadding = 8.dp)
-            ChunkyButton("Avançar ▶", Cores.Azul, { step(1) }, Modifier.weight(1f),
+            ChunkyButton(tr("Avançar ▶"), Cores.Azul, { step(1) }, Modifier.weight(1f),
                 enabled = safePly < moves.size, horizontalPadding = 8.dp)
             ChunkyButton("⏭", Cores.Borda, { selectedPly = moves.size }, Modifier.width(56.dp),
                 enabled = safePly < moves.size, horizontalPadding = 4.dp)

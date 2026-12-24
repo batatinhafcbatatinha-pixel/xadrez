@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.game
 
+import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
@@ -35,20 +36,20 @@ import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlin.random.Random
 
 fun Outcome.title(): String = when (this) {
-    is Outcome.Checkmate -> "Xeque-mate!"
-    Outcome.Stalemate -> "Afogamento!"
-    Outcome.Threefold -> "Empate por repetição"
-    Outcome.FiftyMoves -> "Empate (50 lances)"
-    Outcome.Insufficient -> "Empate: material insuficiente"
-    is Outcome.Resign -> "Desistência"
-    is Outcome.Timeout -> "Tempo esgotado!"
-    is Outcome.VariantWin -> reason.replaceFirstChar { it.uppercase() } + "!"
-    is Outcome.VariantDraw -> "Empate: $reason"
+    is Outcome.Checkmate -> tr("Xeque-mate!")
+    Outcome.Stalemate -> tr("Afogamento!")
+    Outcome.Threefold -> tr("Empate por repetição")
+    Outcome.FiftyMoves -> tr("Empate (50 lances)")
+    Outcome.Insufficient -> tr("Empate: material insuficiente")
+    is Outcome.Resign -> tr("Desistência")
+    is Outcome.Timeout -> tr("Tempo esgotado!")
+    is Outcome.VariantWin -> tr(reason).replaceFirstChar { it.uppercase() } + "!"
+    is Outcome.VariantDraw -> tr("Empate: %s", tr(reason))
 }
 
 fun Outcome.winner(): Side? = winner
 
-private fun Side.nome() = if (this == Side.WHITE) "Brancas" else "Pretas"
+private fun Side.nome() = if (this == Side.WHITE) tr("Brancas") else tr("Pretas")
 
 @Composable
 fun GameOverSheet(outcome: Outcome, onPlayAgain: () -> Unit, onViewBoard: () -> Unit, onAnalyze: () -> Unit) {
@@ -84,12 +85,12 @@ fun GameOverSheet(outcome: Outcome, onPlayAgain: () -> Unit, onViewBoard: () -> 
         ) {
             Text(outcome.title(), style = MaterialTheme.typography.displayLarge, color = Cores.Texto)
             Text(
-                outcome.winner()?.let { "${it.nome()} venceram!" } ?: "Ninguém venceu desta vez.",
+                outcome.winner()?.let { tr("%s venceram!", it.nome()) } ?: tr("Ninguém venceu desta vez."),
                 style = MaterialTheme.typography.bodyLarge, color = Cores.TextoSuave,
             )
-            ChunkyButton("Analisar partida", Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
-            ChunkyButton("Jogar de novo", Cores.Verde, onPlayAgain, Modifier.fillMaxWidth().padding(top = 8.dp))
-            ChunkyButton("Ver tabuleiro", Cores.Borda, onViewBoard, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Analisar partida"), Cores.Azul, onAnalyze, Modifier.fillMaxWidth())
+            ChunkyButton(tr("Jogar de novo"), Cores.Verde, onPlayAgain, Modifier.fillMaxWidth().padding(top = 8.dp))
+            ChunkyButton(tr("Ver tabuleiro"), Cores.Borda, onViewBoard, Modifier.fillMaxWidth())
         }
     }
 }
