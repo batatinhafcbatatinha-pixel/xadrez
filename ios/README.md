@@ -1,6 +1,6 @@
 # Xadrez no iPhone
 
-> **Ainda não foi compilado nem testado.** O código foi escrito e conferido só por leitura. A primeira compilação deve pedir ajustes.
+> **Em teste.** O GitHub Actions compila o app e o abre num iPhone simulado, mas ele ainda não rodou num aparelho de verdade.
 
 O app é o mesmo do Android. Regras, telas, animações, bots, treinadores, puzzles, temas e textos são lidos direto de `android/app/src/main/java`, com Compose Multiplatform: o que muda lá muda aqui. Imagens, fonte, sons, vozes e puzzles também vêm da pasta do Android.
 

@@ -2,9 +2,16 @@
 
 [English](../README.md) | **Português (Brasil)**
 
-App de xadrez para Android feito para ser **gostoso de jogar**: peças que pulam, deslizam e caem com som e vibração, capturas com efeito, tudo rápido e responsivo.
+App de xadrez para Android e iPhone feito para ser **gostoso de jogar**: peças que pulam, deslizam e caem com som e vibração, capturas com efeito, tudo rápido e responsivo.
 
 A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e código são todos originais; nada foi copiado do app deles.
+
+## Instalar
+
+Baixe o arquivo do seu celular no [último release](https://github.com/batatinhafcbatatinha-pixel/xadrez/releases/latest).
+
+- **Android** 8.0 ou mais novo (arm64): abra o `.apk` no celular.
+- **iPhone e iPad** com iOS 15 ou mais novo: instale o `.ipa` com o [AltStore](https://altstore.io), o [SideStore](https://sidestore.io) ou o [Sideloadly](https://sideloadly.io). Com uma conta gratuita da Apple, o app precisa ser renovado a cada 7 dias. A versão do iPhone é nova e ainda está em teste.
 
 ## Galeria
 
@@ -80,7 +87,9 @@ bash tools/build_fairy.sh          # idem para o Fairy-Stockfish
 cd android && ./gradlew assembleDebug
 ```
 
-Kotlin + Jetpack Compose. O tabuleiro, as regras e as animações são código próprio; o Stockfish entra como executável separado.
+O app do iPhone precisa de um Mac: veja [ios/README.md](../ios/README.md). Ao enviar uma tag `v*`, o GitHub Actions gera os dois apps e publica o release.
+
+Kotlin + Jetpack Compose. O tabuleiro, as regras e as animações são código próprio; o Stockfish entra como executável separado no Android e dentro do app no iPhone.
 
 ## Créditos
 

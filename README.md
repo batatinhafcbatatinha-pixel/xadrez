@@ -2,9 +2,16 @@
 
 **English** | [Português (Brasil)](docs/README.pt-BR.md)
 
-A chess app for Android made to **feel good to play**: pieces that hop, glide and land with sound and vibration, captures with impact, everything fast and responsive.
+A chess app for Android and iPhone made to **feel good to play**: pieces that hop, glide and land with sound and vibration, captures with impact, everything fast and responsive.
 
 The feel was inspired by Duolingo's chess. Art, sounds, characters and code are all original; nothing was copied from their app.
+
+## Install
+
+Download the file for your phone from the [latest release](https://github.com/batatinhafcbatatinha-pixel/xadrez/releases/latest).
+
+- **Android** 8.0 or newer (arm64): open the `.apk` on the phone.
+- **iPhone and iPad** with iOS 15 or newer: install the `.ipa` with [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io). With a free Apple account, the app has to be refreshed every 7 days. The iPhone version is new and still being tested.
 
 ## Gallery
 
@@ -77,7 +84,9 @@ bash tools/build_fairy.sh          # same for Fairy-Stockfish
 cd android && ./gradlew assembleDebug
 ```
 
-Kotlin + Jetpack Compose. The board, rules and animations are original code; Stockfish runs as a separate executable.
+The iPhone app needs a Mac: see [ios/README.md](ios/README.md) (in Portuguese). Pushing a `v*` tag makes GitHub Actions build both apps and publish the release.
+
+Kotlin + Jetpack Compose. The board, rules and animations are original code; Stockfish runs as a separate executable on Android and inside the app on iPhone.
 
 ## Credits
 
