@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.bots
 
+import kotlin.math.PI
 import io.github.batatinha.xadrez.engine.EngineLine
 import io.github.batatinha.xadrez.rules.Game
 import io.github.batatinha.xadrez.rules.Move
@@ -101,7 +102,7 @@ object HumanPace {
     }
 
     private fun gaussian(rng: Random) =
-        sqrt(-2 * ln(1 - rng.nextDouble())) * cos(2 * Math.PI * rng.nextDouble())
+        sqrt(-2 * ln(1 - rng.nextDouble())) * cos(2 * PI * rng.nextDouble())
 
     private fun lerp(a: Double, b: Double, t: Double) = a + (b - a) * t
 

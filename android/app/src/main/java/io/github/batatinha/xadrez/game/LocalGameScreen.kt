@@ -1,5 +1,8 @@
 package io.github.batatinha.xadrez.game
 
+import io.github.batatinha.xadrez.plataforma.contextoAtual
+import io.github.batatinha.xadrez.plataforma.localGameViewModel
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,9 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.batatinha.xadrez.audio.BoardFeedback
 import io.github.batatinha.xadrez.board.BoardEffect
 import io.github.batatinha.xadrez.board.BoardTheme
@@ -53,16 +54,16 @@ import io.github.batatinha.xadrez.engine.ChessEngine
 @Composable
 fun LocalGameScreen(
     engine: ChessEngine,
-    vm: LocalGameViewModel = viewModel(),
+    vm: LocalGameViewModel = localGameViewModel(),
     theme: BoardTheme = BoardThemes.NOITE,
     onExit: (() -> Unit)? = null,
     variant: Variant = Variants.STANDARD,
 ) {
     remember(variant) { vm.ensureVariant(variant); 0 }
-    if (onExit != null) androidx.activity.compose.BackHandler { onExit() }
+    if (onExit != null) AoVoltar { onExit() }
     val controller by vm.controllerFlow.collectAsState()
     val rotate by vm.turnToPlayer.collectAsState()
-    val ctx = LocalContext.current
+    val ctx = contextoAtual()
     val feedback = remember { BoardFeedback(ctx) }
     DisposableEffect(Unit) { onDispose { feedback.release() } }
     val effects = remember { EffectsLayerState() }

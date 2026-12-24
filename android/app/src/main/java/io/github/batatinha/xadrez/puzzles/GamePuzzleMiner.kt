@@ -89,7 +89,7 @@ class GamePuzzleMiner(private val search: PuzzleSearch) {
         }
         val fen = before.toFen()
         return Puzzle(
-            id = OWN_PREFIX + Integer.toHexString((fen + moves[0].uci + moves[1].uci).hashCode()),
+            id = OWN_PREFIX + (fen + moves[0].uci + moves[1].uci).hashCode().toUInt().toString(16),
             fen = fen, moves = moves.map { it.uci },
             rating = difficulty(mine, mate, pos, best.move).coerceIn(rating - 200, rating + 200),
             themes = themes,

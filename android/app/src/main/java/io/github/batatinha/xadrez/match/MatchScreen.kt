@@ -1,7 +1,9 @@
 package io.github.batatinha.xadrez.match
 
+import io.github.batatinha.xadrez.plataforma.contextoAtual
+import io.github.batatinha.xadrez.plataforma.AoVoltar
+import io.github.batatinha.xadrez.i18n.doisDigitos
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -47,7 +49,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.batatinha.xadrez.audio.BoardFeedback
@@ -76,7 +77,7 @@ import kotlin.random.Random
 
 @Composable
 fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRematch: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = contextoAtual()
     val feedback = remember { BoardFeedback(ctx) }
     DisposableEffect(Unit) { onDispose { feedback.release() } }
     val effects = remember { EffectsLayerState().apply { perspective = vm.playerSide } }
@@ -98,7 +99,7 @@ fun MatchScreen(vm: MatchViewModel, theme: BoardTheme, onExit: () -> Unit, onRem
     var showResult by remember(result) { mutableStateOf(result != null) }
     LaunchedEffect(confirmResign) { if (confirmResign) { delay(3000); confirmResign = false } }
     LaunchedEffect(result) { if (result != null) { delay(900); showResult = true } }
-    BackHandler { onExit() }
+    AoVoltar { onExit() }
     var reviewing by remember(vm) { mutableStateOf(false) }
     val openReview: () -> Unit = {
         voice.stop()
@@ -244,9 +245,9 @@ fun ClockPill(ms: Long, active: Boolean) {
     }
     val s = (ms + 999) / 1000
     val text = when {
-        ms < 10_000 -> "0:%02d.%d".format(ms / 1000, (ms % 1000) / 100)
-        s >= 3600 -> "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
-        else -> "%d:%02d".format(s / 60, s % 60)
+        ms < 10_000 -> "0:${(ms / 1000).doisDigitos()}.${ms % 1000 / 100}"
+        s >= 3600 -> "${s / 3600}:${(s / 60 % 60).doisDigitos()}:${(s % 60).doisDigitos()}"
+        else -> "${s / 60}:${(s % 60).doisDigitos()}"
     }
     Box(
         Modifier.alpha(if (active && low) pulse else 1f).background(bg, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 6.dp),

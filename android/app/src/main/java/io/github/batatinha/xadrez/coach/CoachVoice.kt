@@ -50,6 +50,8 @@ object CoachVoicePicker {
     }
 }
 
+private fun localeDoApp() = Locale.forLanguageTag(Idioma.codigo)
+
 /** Prioriza o áudio neural do APK e só inicia o TTS local se faltar uma fala. */
 class CoachVoice(context: Context) {
     private val app = context.applicationContext
@@ -79,7 +81,7 @@ class CoachVoice(context: Context) {
 
     private fun configureLocale() {
         val engine = tts ?: return
-        val result = runCatching { engine.setLanguage(Idioma.locale) }
+        val result = runCatching { engine.setLanguage(localeDoApp()) }
             .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             runCatching { engine.setLanguage(Locale.getDefault()) }
@@ -92,7 +94,7 @@ class CoachVoice(context: Context) {
         val engine = tts ?: return
         val voices = runCatching { engine.voices }.getOrNull().orEmpty()
         val localVoices = voices.filter {
-            it.locale.language == Idioma.locale.language && !it.isNetworkConnectionRequired &&
+            it.locale.language == localeDoApp().language && !it.isNetworkConnectionRequired &&
                 TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
         }
         val best: Voice? = localVoices.maxByOrNull { v ->
@@ -105,7 +107,7 @@ class CoachVoice(context: Context) {
             CoachVoicePicker.score(
                 quality = v.quality,
                 local = !v.isNetworkConnectionRequired,
-                regionBr = v.locale.country.equals(Idioma.locale.country, ignoreCase = true),
+                regionBr = v.locale.country.equals(localeDoApp().country, ignoreCase = true),
                 genderMatch = match,
             )
         }

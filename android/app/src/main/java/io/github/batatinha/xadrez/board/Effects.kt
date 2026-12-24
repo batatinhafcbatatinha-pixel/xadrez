@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.board
 
+import io.github.batatinha.xadrez.plataforma.agoraNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -60,7 +61,7 @@ class EffectsLayerState(private val rng: Random = Random.Default) {
     internal val items = mutableStateListOf<Fx>()
     internal var now by mutableFloatStateOf(nowMs())
 
-    private fun nowMs() = System.nanoTime() / 1_000_000f
+    private fun nowMs() = agoraNanos() / 1_000_000f
 
     fun capture(at: Square, piece: Piece, capturer: Side) {
         val good = perspective?.let { it == capturer } ?: true

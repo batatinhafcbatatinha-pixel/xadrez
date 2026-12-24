@@ -1,5 +1,7 @@
 package io.github.batatinha.xadrez.rules
 
+import kotlin.jvm.JvmInline
+
 enum class Side {
     WHITE, BLACK;
 

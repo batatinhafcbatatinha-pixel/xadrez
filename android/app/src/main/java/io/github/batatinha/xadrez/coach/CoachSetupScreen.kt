@@ -1,7 +1,7 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -61,7 +61,7 @@ fun CoachSetupScreen(
     onPlay: (Coach, CoachLevel, Side, TimeControl) -> Unit,
     onBack: () -> Unit,
 ) {
-    BackHandler { onBack() }
+    AoVoltar { onBack() }
     val pager = rememberPagerState(
         initialPage = Coaches.all.indexOfFirst { it.id == prefs.coachId }.coerceAtLeast(0),
     ) { Coaches.all.size }
@@ -122,7 +122,7 @@ fun CoachSetupScreen(
                 val chosenSide = when (side) {
                     SideChoice.WHITE -> Side.WHITE
                     SideChoice.BLACK -> Side.BLACK
-                    SideChoice.RANDOM -> if (Math.random() < 0.5) Side.WHITE else Side.BLACK
+                    SideChoice.RANDOM -> if (kotlin.random.Random.nextBoolean()) Side.WHITE else Side.BLACK
                 }
                 onPlay(coach, level, chosenSide, time)
             },

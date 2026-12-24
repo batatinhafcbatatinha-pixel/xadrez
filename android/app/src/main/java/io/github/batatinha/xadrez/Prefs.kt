@@ -1,7 +1,8 @@
 package io.github.batatinha.xadrez
 
+import io.github.batatinha.xadrez.plataforma.guardados
+import io.github.batatinha.xadrez.plataforma.Contexto
 import io.github.batatinha.xadrez.i18n.Idioma
-import android.content.Context
 import io.github.batatinha.xadrez.themes.CustomTheme
 import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.coach.CoachLevels
@@ -12,8 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Preferências e progresso, guardados localmente. */
-class Prefs(context: Context) : PuzzleProgress {
-    private val sp = context.getSharedPreferences("xadrez", Context.MODE_PRIVATE)
+class Prefs(contexto: Contexto) : PuzzleProgress {
+    private val sp = guardados(contexto)
 
     private val _liveBar = MutableStateFlow(sp.getBoolean("barra_partida", false))
     private val _reviewBar = MutableStateFlow(sp.getBoolean("barra_analise", true))

@@ -1,56 +1,13 @@
 package io.github.batatinha.xadrez.engine
 
-import io.github.batatinha.xadrez.rules.Move
 import io.github.batatinha.xadrez.rules.Variant
 import io.github.batatinha.xadrez.rules.Variants
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.BufferedWriter
-import java.util.concurrent.atomic.AtomicInteger
-
-/** Uma linha da análise. [cp] é do ponto de vista de quem joga; mate vira ±(100000 - lances). */
-data class EngineLine(val move: Move, val cp: Int, val mate: Int?, val pv: List<Move>)
-
-interface ChessEngine {
-    suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int? = null, variant: Variant = Variants.STANDARD): List<EngineLine>
-    fun close()
-}
-
-/** Escolhe o motor pela variante: Stockfish oficial no xadrez normal, Fairy-Stockfish nas variantes. */
-class EngineRouter(private val stockfish: ChessEngine, private val fairy: ChessEngine) : ChessEngine {
-    private val inUse = AtomicInteger()
-    @Volatile private var lastUse = 0L
-
-    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?, variant: Variant): List<EngineLine> {
-        inUse.incrementAndGet()
-        try {
-            return (if (variant.engineVariant == null) stockfish else fairy).analyze(fen, multiPv, depth, movetimeMs, variant)
-        } finally {
-            lastUse = System.nanoTime()
-            inUse.decrementAndGet()
-        }
-    }
-
-    /** Busca de segundo plano: espera o motor ficar parado, para nunca atrasar a partida ou a revisão. */
-    suspend fun analyzeWhenIdle(fen: String, multiPv: Int, depth: Int, movetimeMs: Int): List<EngineLine> {
-        while (inUse.get() > 0 || System.nanoTime() - lastUse < IDLE_NS) delay(200)
-        return stockfish.analyze(fen, multiPv, depth, movetimeMs)
-    }
-
-    suspend fun warmUp(variant: Variant) {
-        ((if (variant.engineVariant == null) stockfish else fairy) as? StockfishEngine)?.warmUp(variant)
-    }
-
-    override fun close() { stockfish.close(); fairy.close() }
-
-    private companion object {
-        const val IDLE_NS = 1_500_000_000L
-    }
-}
 
 /**
  * Motor UCI rodando como processo (os .so em jniLibs são executáveis).
@@ -125,16 +82,8 @@ class StockfishEngine(
                 while (true) {
                     val l = output.readLine() ?: error("Stockfish fechou")
                     if (l.startsWith("bestmove")) break
-                    if (!l.startsWith("info") || " pv " !in l || " score " !in l) continue
-                    val t = l.split(' ')
-                    val k = t.getOrNull(t.indexOf("multipv") + 1)?.toIntOrNull() ?: 1
-                    val si = t.indexOf("score")
-                    val kind = t[si + 1]
-                    val v = t[si + 2].toInt()
-                    val pv = t.drop(t.indexOf("pv") + 1).mapNotNull { runCatching { Move.parseUci(it) }.getOrNull() }
-                    if (pv.isEmpty()) continue
-                    val cp = if (kind == "mate") (if (v > 0) 100000 - v else -100000 - v) else v
-                    best[k] = EngineLine(pv.first(), cp, if (kind == "mate") v else null, pv)
+                    val (k, line) = parseInfo(l) ?: continue
+                    best[k] = line
                 }
                 best.toSortedMap().values.toList()
             }

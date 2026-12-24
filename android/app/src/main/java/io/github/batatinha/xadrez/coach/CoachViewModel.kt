@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.plataforma.agoraMs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.batatinha.xadrez.board.BoardController
@@ -382,7 +383,7 @@ class CoachViewModel(
         val g = controller.game
         if (g.outcome != null || g.position.sideToMove != botSide) return
         _mood.value = Mood.THINKING
-        val started = System.currentTimeMillis()
+        val started = agoraMs()
         val ply = g.history.size
         val pos = g.position
         val analysis = try {
@@ -407,7 +408,7 @@ class CoachViewModel(
                 _clocks.value.of(botSide), HumanPace.Clock(time.initialMs, time.incrementMs),
                 ply, level.elo, g.isRecapture(decision.move), rng)
         }
-        val wait = think - (System.currentTimeMillis() - started)
+        val wait = think - (agoraMs() - started)
         if (wait > 0) delay(wait)
         if (gen != generation || controller.game.history.size != ply || controller.game.outcome != null) return
         controller.applyExternal(decision.move)
@@ -452,10 +453,10 @@ class CoachViewModel(
 
     private fun startClock() {
         viewModelScope.launch {
-            var last = System.currentTimeMillis()
+            var last = agoraMs()
             while (isActive) {
                 delay(100)
-                val now = System.currentTimeMillis()
+                val now = agoraMs()
                 val dt = (now - last).coerceAtLeast(0)
                 last = now
                 val g = controller.game

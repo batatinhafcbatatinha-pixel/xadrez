@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.match
 
+import io.github.batatinha.xadrez.plataforma.appAtual
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -7,8 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import io.github.batatinha.xadrez.XadrezApp
 import io.github.batatinha.xadrez.audio.BoardSounds
 import io.github.batatinha.xadrez.board.BoardController
 
@@ -24,7 +23,7 @@ object LowTime {
 @Composable
 fun LowTimeAlarm(remainingMs: Long, time: TimeControl, myTurn: Boolean, sounds: BoardSounds) {
     if (time.unlimited) return
-    val prefs = (LocalContext.current.applicationContext as XadrezApp).prefs
+    val prefs = appAtual().prefs
     val enabled by prefs.lowTimeSound.collectAsState()
     val limit = remember(time) { LowTime.thresholdMs(time) }
     var armed by remember(time) { mutableStateOf(true) }
@@ -42,7 +41,7 @@ fun LowTimeAlarm(remainingMs: Long, time: TimeControl, myTurn: Boolean, sounds: 
 /** Mantém o tabuleiro em sincronia com a configuração de pre-moves. */
 @Composable
 fun BindPremoves(controller: BoardController) {
-    val prefs = (LocalContext.current.applicationContext as XadrezApp).prefs
+    val prefs = appAtual().prefs
     val on by prefs.premoves.collectAsState()
     LaunchedEffect(controller, on) { controller.premovesEnabled = on }
 }

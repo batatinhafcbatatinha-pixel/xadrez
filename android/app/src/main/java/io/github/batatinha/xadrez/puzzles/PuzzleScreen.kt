@@ -1,7 +1,8 @@
 package io.github.batatinha.xadrez.puzzles
 
+import io.github.batatinha.xadrez.plataforma.contextoAtual
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -47,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.batatinha.xadrez.audio.BoardFeedback
 import io.github.batatinha.xadrez.board.BoardTheme
@@ -66,13 +66,13 @@ private val CONSOLOS = listOf("Quase!", "Não foi dessa vez", "Ops!", "Por pouco
 
 @Composable
 fun PuzzleScreen(vm: PuzzleViewModel, theme: BoardTheme, onExit: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = contextoAtual()
     val feedback = remember { BoardFeedback(ctx) }
     DisposableEffect(Unit) { onDispose { feedback.release() } }
     val ui by vm.ui.collectAsState()
     val combo by vm.comboSound.collectAsState()
     LaunchedEffect(combo) { if (combo.first > 0) feedback.sounds.combo(combo.first) }
-    BackHandler { onExit() }
+    AoVoltar { onExit() }
 
     if (ui.phase == PuzzlePhase.SESSION_END) {
         SessionEnd(vm, ui, onExit)

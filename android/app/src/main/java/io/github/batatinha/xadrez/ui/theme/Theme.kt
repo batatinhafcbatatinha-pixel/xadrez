@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.ui.theme
 
+import io.github.batatinha.xadrez.plataforma.fonteNunito
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -9,12 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import io.github.batatinha.xadrez.R
 
 object Cores {
     var sobrio by mutableStateOf(false)
@@ -34,12 +32,7 @@ object Cores {
     val SuperficieAlta get() = if (sobrio) Color(0xFF2A3036) else Color(0xFF243640)
 }
 
-private fun nunito(weight: Int) = Font(
-    R.font.nunito, FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-val Nunito = FontFamily(nunito(500), nunito(600), nunito(700), nunito(800), nunito(900))
+val Nunito = FontFamily(listOf(500, 600, 700, 800, 900).map(::fonteNunito))
 
 private val tipografia = Typography(
     displayLarge = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp),

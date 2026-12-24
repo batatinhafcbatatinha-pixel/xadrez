@@ -1,12 +1,12 @@
 package io.github.batatinha.xadrez.themes
 
+import io.github.batatinha.xadrez.plataforma.idAleatorio
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import io.github.batatinha.xadrez.board.BoardTheme
 import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.board.PieceColors
-import java.util.UUID
 
 internal data class CustomTheme(
     val id: String, val base: String, val name: String,
@@ -33,7 +33,7 @@ internal data class CustomTheme(
     fun encode() = (listOf(id, base) + colors + shine + name).joinToString("|")
 
     companion object {
-        fun create(t: BoardTheme) = CustomTheme("custom-" + UUID.randomUUID(), t.id, "",
+        fun create(t: BoardTheme) = CustomTheme("custom-" + idAleatorio(), t.id, "",
             listOf(t.light, t.dark, t.whitePiece.body, t.blackPiece.body).map { it.toArgb() },
             listOf(t.whitePiece, t.blackPiece).map { (it.highlight.alpha * 100 + .5f).toInt() })
 

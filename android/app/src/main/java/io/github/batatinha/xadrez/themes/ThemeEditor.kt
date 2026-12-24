@@ -1,7 +1,8 @@
 package io.github.batatinha.xadrez.themes
 
+import io.github.batatinha.xadrez.plataforma.AoVoltar
+import io.github.batatinha.xadrez.i18n.corEmHexa
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +43,7 @@ internal fun ThemeEditor(initial: CustomTheme, names: List<String>, close: () ->
     var reset by rememberSaveable { mutableIntStateOf(0) }
     val draft = initial.copy(name = name.trim(), colors = colors.toList(), shine = shine.toList())
     val conflict = names.any { it.equals(draft.name, ignoreCase = true) }
-    BackHandler { close() }
+    AoVoltar { close() }
     Column(Modifier.fillMaxSize().background(Cores.Fundo).systemBarsPadding().imePadding()
         .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -90,14 +91,27 @@ internal fun ThemeEditor(initial: CustomTheme, names: List<String>, close: () ->
     }
 }
 
+/** Matiz (0 a 360), saturação e brilho (0 a 1). */
+internal fun Color.toHsv(): FloatArray {
+    val max = maxOf(red, green, blue)
+    val range = max - minOf(red, green, blue)
+    val hue = when {
+        range == 0f -> 0f
+        max == red -> 60f * ((green - blue) / range)
+        max == green -> 60f * ((blue - red) / range + 2f)
+        else -> 60f * ((red - green) / range + 4f)
+    }
+    return floatArrayOf(if (hue < 0f) hue + 360f else hue, if (max == 0f) 0f else range / max, max)
+}
+
 @Composable
 private fun Picker(argb: Int, change: (Int) -> Unit) {
-    val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(argb, it) } }
+    val hsv = remember { Color(argb).toHsv() }
     var hue by rememberSaveable { mutableFloatStateOf(hsv[0]) }
     var saturation by rememberSaveable { mutableFloatStateOf(hsv[1]) }
     var brightness by rememberSaveable { mutableFloatStateOf(hsv[2]) }
     fun update() { change(Color.hsv(hue, saturation, brightness).toArgb()) }
-    Text(tr("Cor · %s", "#%06X".format(argb and 0xFFFFFF)), color = Cores.Texto)
+    Text(tr("Cor · %s", corEmHexa(argb)), color = Cores.Texto)
     Canvas(Modifier.fillMaxWidth().height(124.dp).clip(rounded)
         .semantics { contentDescription = tr("Ajustar saturação e brilho") }
         .pointerInput(Unit) {

@@ -1,7 +1,7 @@
 package io.github.batatinha.xadrez.variants
 
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +44,7 @@ import io.github.batatinha.xadrez.ui.theme.Cores
 
 @Composable
 fun CrazyModesScreen(theme: BoardTheme, onPick: (Variant) -> Unit, onBack: () -> Unit) {
-    BackHandler { onBack() }
+    AoVoltar { onBack() }
     Column(
         Modifier.fillMaxSize().background(Cores.Fundo).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

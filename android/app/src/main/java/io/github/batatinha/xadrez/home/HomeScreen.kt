@@ -173,7 +173,7 @@ fun HomeScreen(
                 val s = when (side) {
                     SideChoice.WHITE -> Side.WHITE
                     SideChoice.BLACK -> Side.BLACK
-                    SideChoice.RANDOM -> if (Math.random() < 0.5) Side.WHITE else Side.BLACK
+                    SideChoice.RANDOM -> if (kotlin.random.Random.nextBoolean()) Side.WHITE else Side.BLACK
                 }
                 onPlay(bot, s, time)
             },

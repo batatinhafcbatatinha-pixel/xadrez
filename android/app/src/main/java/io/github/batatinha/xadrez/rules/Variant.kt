@@ -149,7 +149,7 @@ object Variants {
         place('n', free.random(rng))
         val (a, k, b) = free.sorted()
         place('r', a); place('k', k); place('r', b)
-        val black = String(row)
+        val black = row.concatToString()
         return "$black/pppppppp/8/8/8/8/PPPPPPPP/${black.uppercase()} w KQkq - 0 1"
     }
 }

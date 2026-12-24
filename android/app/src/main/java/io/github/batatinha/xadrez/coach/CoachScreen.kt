@@ -1,7 +1,8 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.plataforma.contextoAtual
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -50,7 +51,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -80,7 +80,7 @@ fun CoachScreen(
     onRematch: () -> Unit,
     onHome: () -> Unit,
 ) {
-    val ctx = LocalContext.current
+    val ctx = contextoAtual()
     val feedbackSounds = remember { BoardFeedback(ctx) }
     val voice = remember { CoachVoice(ctx) }
     DisposableEffect(Unit) {
@@ -123,7 +123,7 @@ fun CoachScreen(
         voice.stop()
         onExit()
     }
-    BackHandler {
+    AoVoltar {
         if (showAnalysis) {
             showAnalysis = false
             showResult = true

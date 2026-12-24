@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.puzzles
 
+import io.github.batatinha.xadrez.plataforma.Arquivo
 import io.github.batatinha.xadrez.rules.Game
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.Variants
@@ -8,7 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
 
 /**
  * Fila das partidas à espera de virar puzzles. Fica em disco: se o app fechar no meio,
@@ -16,7 +16,7 @@ import java.io.File
  */
 class GamePuzzleQueue(
     private val scope: CoroutineScope,
-    private val file: File,
+    private val file: Arquivo,
     private val own: OwnPuzzles,
     private val rating: () -> Int,
     search: PuzzleSearch,

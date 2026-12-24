@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.match
 
+import io.github.batatinha.xadrez.plataforma.agoraMs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.batatinha.xadrez.Prefs
@@ -157,7 +158,7 @@ class MatchViewModel(
         val plyAtStart = controller.game.history.size
         botJob = viewModelScope.launch {
             val previousMood = _mood.value
-            val started = System.currentTimeMillis()
+            val started = agoraMs()
             delay(150)
             if (_mood.value == previousMood && controller.game.history.lastOrNull()?.captured == null) {
                 _mood.value = Mood.THINKING
@@ -173,7 +174,7 @@ class MatchViewModel(
                     HumanPace.Clock(time.initialMs, time.incrementMs), plyAtStart, bot.elo,
                     controller.game.isRecapture(decision.move))
             }
-            val wait = think - (System.currentTimeMillis() - started)
+            val wait = think - (agoraMs() - started)
             if (wait > 0) delay(wait)
             if (_mood.value == Mood.THINKING) _mood.value = Mood.NEUTRAL
             if (controller.game.history.size != plyAtStart || controller.game.outcome != null) return@launch
@@ -184,10 +185,10 @@ class MatchViewModel(
 
     private fun startClock() {
         viewModelScope.launch {
-            var last = System.currentTimeMillis()
+            var last = agoraMs()
             while (isActive) {
                 delay(100)
-                val now = System.currentTimeMillis()
+                val now = agoraMs()
                 val dt = now - last
                 last = now
                 val g = controller.game

@@ -1,5 +1,6 @@
 package io.github.batatinha.xadrez.bots
 
+import io.github.batatinha.xadrez.plataforma.folhaDeRetratos
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -11,13 +12,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import io.github.batatinha.xadrez.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -108,7 +106,7 @@ fun PersonaFace(
                     else -> .9f
                 })
             }
-            val sheet = ImageBitmap.imageResource(if (reaction != null) R.drawable.reacoes else R.drawable.personas)
+            val sheet = folhaDeRetratos(reacoes = reaction != null)
             Canvas(modifier.size(size).clip(CircleShape).border(1.dp, Cores.Borda, CircleShape)) {
                 val w = sheet.width / columns
                 val h = sheet.height / 2

@@ -1,7 +1,7 @@
 package io.github.batatinha.xadrez.themes
 
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -78,7 +78,7 @@ fun ThemesScreen(prefs: Prefs, onBack: () -> Unit) {
             }) { Text(tr("Apagar")) } },
             dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancelar")) } })
     }
-    BackHandler { onBack() }
+    AoVoltar { onBack() }
     Column(
         Modifier.fillMaxSize().background(Cores.Fundo).systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

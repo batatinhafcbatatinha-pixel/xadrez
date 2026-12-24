@@ -1,7 +1,7 @@
 package io.github.batatinha.xadrez.coach
 
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
@@ -105,7 +105,7 @@ internal fun GameReviewScreen(
     onClose: () -> Unit,
     face: (@Composable (Mood) -> Unit)? = null,
 ) {
-    BackHandler { onClose() }
+    AoVoltar { onClose() }
     var selectedPly by remember(start) { mutableIntStateOf(0) }
     val variant = start.variant
     val perspective = playerSide ?: Side.WHITE

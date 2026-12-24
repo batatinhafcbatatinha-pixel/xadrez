@@ -1,7 +1,7 @@
 package io.github.batatinha.xadrez.variants
 
+import io.github.batatinha.xadrez.plataforma.AoVoltar
 import io.github.batatinha.xadrez.i18n.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +55,7 @@ fun VariantSetupScreen(
     onDuel: () -> Unit,
     onBack: () -> Unit,
 ) {
-    BackHandler { onBack() }
+    AoVoltar { onBack() }
     val pager = rememberPagerState(initialPage = 1) { Bots.all.size }
     var side by remember { mutableStateOf(SideChoice.WHITE) }
     var time by remember { mutableStateOf(TimeControl.decode(prefs.lastTime).takeIf { it in TimeControl.OPTIONS } ?: TimeControl(10)) }
@@ -97,7 +97,7 @@ fun VariantSetupScreen(
                 val s = when (side) {
                     SideChoice.WHITE -> Side.WHITE
                     SideChoice.BLACK -> Side.BLACK
-                    SideChoice.RANDOM -> if (Math.random() < 0.5) Side.WHITE else Side.BLACK
+                    SideChoice.RANDOM -> if (kotlin.random.Random.nextBoolean()) Side.WHITE else Side.BLACK
                 }
                 onPlay(bot, s, time)
             },

@@ -1,6 +1,7 @@
 package io.github.batatinha.xadrez.coach
 
-import io.github.batatinha.xadrez.i18n.Idioma
+import io.github.batatinha.xadrez.i18n.umaCasa
+import io.github.batatinha.xadrez.plataforma.appAtual
 import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -15,14 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.batatinha.xadrez.XadrezApp
 import io.github.batatinha.xadrez.board.*
 import io.github.batatinha.xadrez.engine.EngineLine
 import io.github.batatinha.xadrez.rules.Side
@@ -30,9 +29,6 @@ import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.ensureActive
 import kotlin.math.abs
 import kotlin.math.tanh
-
-@Composable
-private fun analysisApp() = LocalContext.current.applicationContext as XadrezApp
 
 @Composable
 private fun Option(text: String, on: Boolean, change: (Boolean) -> Unit) {
@@ -48,7 +44,7 @@ private fun Option(text: String, on: Boolean, change: (Boolean) -> Unit) {
 
 @Composable
 internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = false) {
-    val prefs = analysisApp().prefs
+    val prefs = appAtual().prefs
     val bar by prefs.liveBar.collectAsState()
     val grades by prefs.liveGrades.collectAsState()
     val review by prefs.reviewBar.collectAsState()
@@ -94,7 +90,7 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
 /** Liga/desliga a barra de avaliação na revisão, em forma de pílula compacta para o cabeçalho. */
 @Composable
 internal fun ReviewBarToggle(modifier: Modifier = Modifier) {
-    val prefs = analysisApp().prefs
+    val prefs = appAtual().prefs
     val on by prefs.reviewBar.collectAsState()
     val shape = RoundedCornerShape(8.dp)
     Row(
@@ -115,7 +111,7 @@ internal fun ReviewBarToggle(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ReviewBarOption() {
-    val prefs = analysisApp().prefs
+    val prefs = appAtual().prefs
     val enabled by prefs.reviewBar.collectAsState()
     Option(tr("Barra de avaliação"), enabled, prefs::setReviewBar)
 }
@@ -135,7 +131,7 @@ private fun EvaluationBar(cp: Int?, flipped: Boolean, modifier: Modifier) {
         value == 100000 -> "1"
         value > 90000 -> "M${100000 - value}"
         value >= 1000 -> "${value / 100}"
-        else -> String.format(Idioma.locale, "%.1f", value / 100.0)
+        else -> umaCasa(value)
     }
     val description = when {
         cp == null -> tr("Sem avaliação")
@@ -173,7 +169,7 @@ internal fun AnalysisBoard(
     reviewGrade: ReviewQuality? = null,
     onEffect: (BoardEffect) -> Unit = {},
 ) {
-    val app = analysisApp()
+    val app = appAtual()
     val bar by (if (reviewing) app.prefs.reviewBar else app.prefs.liveBar).collectAsState()
     val liveGrades by app.prefs.liveGrades.collectAsState()
     val state by controller.state.collectAsState()
