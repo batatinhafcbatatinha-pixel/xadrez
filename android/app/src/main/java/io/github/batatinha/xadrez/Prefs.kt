@@ -5,12 +5,13 @@ import io.github.batatinha.xadrez.themes.CustomTheme
 import io.github.batatinha.xadrez.board.BoardThemes
 import io.github.batatinha.xadrez.coach.CoachLevels
 import io.github.batatinha.xadrez.coach.Coaches
+import io.github.batatinha.xadrez.puzzles.PuzzleProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Preferências e progresso, guardados localmente. */
-class Prefs(context: Context) {
+class Prefs(context: Context) : PuzzleProgress {
     private val sp = context.getSharedPreferences("xadrez", Context.MODE_PRIVATE)
 
     private val _liveBar = MutableStateFlow(sp.getBoolean("barra_partida", false))
@@ -81,15 +82,15 @@ class Prefs(context: Context) {
         sp.edit().putStringSet("bots_vencidos", _beaten.value).apply()
     }
 
-    var puzzleRating: Int
+    override var puzzleRating: Int
         get() = sp.getInt("puzzle_rating", 800)
         set(v) = sp.edit().putInt("puzzle_rating", v).apply()
 
-    var puzzleStreakBest: Int
+    override var puzzleStreakBest: Int
         get() = sp.getInt("puzzle_melhor_seq", 0)
         set(v) = sp.edit().putInt("puzzle_melhor_seq", v).apply()
 
-    var puzzlesSolved: Int
+    override var puzzlesSolved: Int
         get() = sp.getInt("puzzles_resolvidos", 0)
         set(v) = sp.edit().putInt("puzzles_resolvidos", v).apply()
 

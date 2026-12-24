@@ -3,7 +3,10 @@ package io.github.batatinha.xadrez
 import android.app.Application
 import io.github.batatinha.xadrez.engine.EngineRouter
 import io.github.batatinha.xadrez.engine.StockfishEngine
+import io.github.batatinha.xadrez.puzzles.OwnPuzzles
+import io.github.batatinha.xadrez.puzzles.Puzzle
 import io.github.batatinha.xadrez.puzzles.PuzzleRepository
+import java.io.File
 
 /** Dependências do app (sem framework de injeção). */
 class XadrezApp : Application() {
@@ -32,7 +35,10 @@ class XadrezApp : Application() {
         )
         return f.absolutePath
     }
-    val puzzles by lazy { PuzzleRepository(this) }
+    private val ownPuzzles by lazy { OwnPuzzles(File(filesDir, "puzzles_meus.csv")) }
+    val puzzles by lazy {
+        PuzzleRepository(ownPuzzles) { assets.open("puzzles.csv").bufferedReader().useLines { l -> l.mapNotNull(Puzzle::decode).toList() } }
+    }
 
     override fun onCreate() {
         super.onCreate()

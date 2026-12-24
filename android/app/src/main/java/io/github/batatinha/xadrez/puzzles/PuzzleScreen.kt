@@ -111,6 +111,7 @@ fun PuzzleScreen(vm: PuzzleViewModel, theme: BoardTheme, onExit: () -> Unit) {
             key(ui.serial) {
                 ChessBoard(
                     ui.controller, theme, flipped = ui.playerSide == Side.BLACK, effectsState = vm.effects,
+                    guide = ui.guide,
                     onEffect = { feedback.onEffect(it) },
                 )
             }
@@ -131,12 +132,12 @@ fun PuzzleScreen(vm: PuzzleViewModel, theme: BoardTheme, onExit: () -> Unit) {
         }
 
         AnimatedVisibility(
-            visible = ui.phase == PuzzlePhase.SOLVED || ui.phase == PuzzlePhase.FAILED,
+            visible = ui.phase != PuzzlePhase.INTRO && ui.phase != PuzzlePhase.PLAYING,
             enter = slideInVertically(spring(dampingRatio = 0.75f, stiffness = 500f)) { it },
             exit = slideOutVertically(tween(150)) { it },
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            FeedbackBanner(ui, onContinue = { vm.next() }, onRetry = { vm.retry() })
+            FeedbackBanner(ui, onContinue = { vm.next() }, onRetry = { vm.retry() }, onShow = { vm.showAnswer() })
         }
     }
 }
@@ -177,29 +178,40 @@ private fun ComboFlame(combo: Int) {
     }
 }
 
+/** Aviso do rodapé: acerto, erro (com as três saídas) ou a solução sendo mostrada. */
 @Composable
-private fun FeedbackBanner(ui: PuzzleUi, onContinue: () -> Unit, onRetry: () -> Unit) {
+private fun FeedbackBanner(ui: PuzzleUi, onContinue: () -> Unit, onRetry: () -> Unit, onShow: () -> Unit) {
     val good = ui.phase == PuzzlePhase.SOLVED
-    val color = if (good) Cores.Verde else Cores.Vermelho
-    val bg = if (good) Color(0xFF203D10) else Color(0xFF451B1B)
-    val title = remember(ui.serial, ui.phase) { if (good) ELOGIOS.random() else CONSOLOS.random() }
+    val showing = ui.phase == PuzzlePhase.SHOWING || ui.phase == PuzzlePhase.SHOWN
+    val color = if (good) Cores.Verde else if (showing) Cores.Azul else Cores.Vermelho
+    val bg = if (good) Color(0xFF203D10) else if (showing) Color(0xFF12303F) else Color(0xFF451B1B)
+    val title = remember(ui.serial, good, showing) {
+        if (good) ELOGIOS.random() else if (showing) "A jogada certa" else CONSOLOS.random()
+    }
     Column(
-        Modifier.fillMaxWidth().background(bg).navigationBarsPadding().padding(20.dp),
+        Modifier.fillMaxWidth().background(bg).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(40.dp)) {
                 drawCircle(color)
-                if (good) {
-                    val p = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(size.width * 0.28f, size.height * 0.52f); lineTo(size.width * 0.44f, size.height * 0.68f); lineTo(size.width * 0.74f, size.height * 0.36f)
+                val stroke = size.width * 0.12f
+                val path = androidx.compose.ui.graphics.Path()
+                fun at(x: Float, y: Float) = Offset(size.width * x, size.height * y)
+                when {
+                    good -> {
+                        path.moveTo(size.width * 0.28f, size.height * 0.52f); path.lineTo(size.width * 0.44f, size.height * 0.68f); path.lineTo(size.width * 0.74f, size.height * 0.36f)
+                        drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round))
                     }
-                    drawPath(p, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(size.width * 0.12f, cap = StrokeCap.Round))
-                } else {
-                    val k = size.width * 0.2f
-                    val c = Offset(size.width / 2, size.height / 2)
-                    drawLine(Color.White, c + Offset(-k, -k), c + Offset(k, k), size.width * 0.12f, StrokeCap.Round)
-                    drawLine(Color.White, c + Offset(k, -k), c + Offset(-k, k), size.width * 0.12f, StrokeCap.Round)
+                    showing -> {
+                        drawLine(Color.White, at(0.28f, 0.5f), at(0.7f, 0.5f), stroke, StrokeCap.Round)
+                        drawLine(Color.White, at(0.54f, 0.32f), at(0.72f, 0.5f), stroke, StrokeCap.Round)
+                        drawLine(Color.White, at(0.54f, 0.68f), at(0.72f, 0.5f), stroke, StrokeCap.Round)
+                    }
+                    else -> {
+                        drawLine(Color.White, at(0.3f, 0.3f), at(0.7f, 0.7f), stroke, StrokeCap.Round)
+                        drawLine(Color.White, at(0.7f, 0.3f), at(0.3f, 0.7f), stroke, StrokeCap.Round)
+                    }
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -208,16 +220,26 @@ private fun FeedbackBanner(ui: PuzzleUi, onContinue: () -> Unit, onRetry: () -> 
                 val sub = when {
                     good && ui.ratingDelta > 0 -> "Rating +${ui.ratingDelta}"
                     good -> "Resolvido!"
-                    ui.answerSan != null -> "O lance era ${ui.answerSan}" + if (ui.ratingDelta < 0) " · rating ${ui.ratingDelta}" else ""
-                    else -> ""
+                    // um espaço segura a altura enquanto o primeiro lance não aparece
+                    showing -> ui.answer ?: " "
+                    else -> "Não era essa a jogada" + if (ui.ratingDelta < 0) " · rating ${ui.ratingDelta}" else ""
                 }
-                if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyLarge, color = color)
+                Text(sub, style = MaterialTheme.typography.bodyLarge, color = color)
             }
         }
-        if (good) ChunkyButton("Continuar", color, onContinue, Modifier.fillMaxWidth())
-        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChunkyButton("De novo", Cores.Borda, onRetry, Modifier.weight(1f))
-            ChunkyButton("Continuar", color, onContinue, Modifier.weight(1f))
+        when {
+            good -> ChunkyButton("Continuar", color, onContinue, Modifier.fillMaxWidth())
+            showing -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ChunkyButton("Ver de novo", Cores.Borda, onShow, Modifier.weight(1f), enabled = ui.phase == PuzzlePhase.SHOWN, horizontalPadding = 8.dp)
+                ChunkyButton("Próximo", color, onContinue, Modifier.weight(1f), horizontalPadding = 8.dp)
+            }
+            else -> {
+                ChunkyButton("Tentar de novo", color, onRetry, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ChunkyButton("Mostrar jogada", Cores.Azul, onShow, Modifier.weight(1.6f), horizontalPadding = 8.dp)
+                    ChunkyButton("Pular", Cores.Borda, onContinue, Modifier.weight(1f), horizontalPadding = 8.dp)
+                }
+            }
         }
     }
 }
