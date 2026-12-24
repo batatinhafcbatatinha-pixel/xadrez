@@ -5,6 +5,7 @@ import io.github.batatinha.xadrez.i18n.umaCasa
 import io.github.batatinha.xadrez.plataforma.appAtual
 import io.github.batatinha.xadrez.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -18,7 +19,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +49,20 @@ private fun Option(text: String, on: Boolean, change: (Boolean) -> Unit) {
     }
 }
 
+/** Desenhada: o símbolo ⚙ vira um emoji colorido no iPhone. */
+@Composable
+private fun Gear(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(22.dp)) {
+        val r = size.minDimension / 2
+        repeat(8) { i ->
+            rotate(i * 45f) {
+                drawLine(color, Offset(center.x, center.y - r * 0.62f), Offset(center.x, center.y - r * 0.94f), r * 0.34f)
+            }
+        }
+        drawCircle(color, r * 0.56f, style = Stroke(r * 0.3f))
+    }
+}
+
 @Composable
 internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = false, showUpdate: Boolean = false) {
     val prefs = appAtual().prefs
@@ -57,9 +75,8 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
     var open by remember { mutableStateOf(false) }
     if (compact) {
         IconButton(onClick = { open = true }, modifier = modifier.size(40.dp)) {
-            // sem o \uFE0E o iPhone desenha um emoji
-            Text("⚙\uFE0E", fontSize = 22.sp, color = if (bar || grades) Cores.Azul else Cores.TextoSuave,
-                modifier = Modifier.semantics { contentDescription = tr("Configurações") })
+            Gear(if (bar || grades) Cores.Azul else Cores.TextoSuave,
+                Modifier.semantics { contentDescription = tr("Configurações") })
         }
     } else {
         TextButton(onClick = { open = true }, modifier = modifier) {
