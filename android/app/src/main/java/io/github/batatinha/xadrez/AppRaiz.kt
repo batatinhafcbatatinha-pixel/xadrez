@@ -100,8 +100,8 @@ private fun rememberScreenOwner(key: String): ViewModelStoreOwner {
 }
 
 @Composable
-internal fun App(app: XadrezApp) {
-    var route by rememberSaveable { mutableStateOf("home") }
+internal fun App(app: XadrezApp, inicio: String = "home") {
+    var route by rememberSaveable { mutableStateOf(inicio) }
     val screen = Screen.decode(route)
     val themeId by app.prefs.theme.collectAsState()
     val custom by app.prefs.custom.collectAsState()

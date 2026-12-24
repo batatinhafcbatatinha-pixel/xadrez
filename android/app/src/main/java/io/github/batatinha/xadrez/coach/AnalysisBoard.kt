@@ -57,7 +57,8 @@ internal fun AnalysisOptions(modifier: Modifier = Modifier, compact: Boolean = f
     var open by remember { mutableStateOf(false) }
     if (compact) {
         IconButton(onClick = { open = true }, modifier = modifier.size(40.dp)) {
-            Text("⚙", fontSize = 22.sp, color = if (bar || grades) Cores.Azul else Cores.TextoSuave,
+            // sem o \uFE0E o iPhone desenha um emoji
+            Text("⚙\uFE0E", fontSize = 22.sp, color = if (bar || grades) Cores.Azul else Cores.TextoSuave,
                 modifier = Modifier.semantics { contentDescription = tr("Configurações") })
         }
     } else {
