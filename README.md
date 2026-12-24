@@ -1,89 +1,90 @@
 # Xadrez
 
-App de xadrez para Android feito para ser **gostoso de jogar**: peças que pulam, deslizam e caem com som e vibração, capturas com efeito, tudo rápido e responsivo.
+**English** | [Português (Brasil)](docs/README.pt-BR.md)
 
-A sensação foi inspirada no xadrez do Duolingo. Arte, sons, personagens e código são todos originais; nada foi copiado do app deles.
+A chess app for Android made to **feel good to play**: pieces that hop, glide and land with sound and vibration, captures with impact, everything fast and responsive.
 
-## Galeria
+The feel was inspired by Duolingo's chess. Art, sounds, characters and code are all original; nothing was copied from their app.
 
-O app tem dois visuais, e dá para trocar entre eles na tela inicial.
+## Gallery
 
-### Visual original
+The app has two looks, and you can switch between them on the home screen. The screenshots are in Portuguese.
+
+### Original look
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/infantil/inicio.png" width="250" alt="Início"><br><sub>Início</sub></td>
-    <td align="center"><img src="docs/screenshots/infantil/partida.png" width="250" alt="Partida contra bot"><br><sub>Partida contra bot</sub></td>
-    <td align="center"><img src="docs/screenshots/infantil/treinador.png" width="250" alt="Treinador"><br><sub>Treinador</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/inicio.png" width="250" alt="Home"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/partida.png" width="250" alt="Game against a bot"><br><sub>Game against a bot</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/treinador.png" width="250" alt="Coach"><br><sub>Coach</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/infantil/analise.png" width="250" alt="Análise da partida"><br><sub>Análise da partida</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/analise.png" width="250" alt="Game analysis"><br><sub>Game analysis</sub></td>
     <td align="center"><img src="docs/screenshots/infantil/puzzle.png" width="250" alt="Puzzles"><br><sub>Puzzles</sub></td>
-    <td align="center"><img src="docs/screenshots/infantil/xeques.png" width="250" alt="Modo Três xeques"><br><sub>Modo Três xeques</sub></td>
+    <td align="center"><img src="docs/screenshots/infantil/xeques.png" width="250" alt="Three-check mode"><br><sub>Three-check mode</sub></td>
   </tr>
 </table>
 
-### Visual sóbrio
+### Sober look
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/sobrio/inicio.png" width="250" alt="Início"><br><sub>Início</sub></td>
-    <td align="center"><img src="docs/screenshots/sobrio/partida.png" width="250" alt="Partida contra bot"><br><sub>Partida contra bot</sub></td>
-    <td align="center"><img src="docs/screenshots/sobrio/treinador.png" width="250" alt="Treinador"><br><sub>Treinador</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/inicio.png" width="250" alt="Home"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/partida.png" width="250" alt="Game against a bot"><br><sub>Game against a bot</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/treinador.png" width="250" alt="Coach"><br><sub>Coach</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/sobrio/analise.png" width="250" alt="Análise da partida"><br><sub>Análise da partida</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/analise.png" width="250" alt="Game analysis"><br><sub>Game analysis</sub></td>
     <td align="center"><img src="docs/screenshots/sobrio/puzzle.png" width="250" alt="Puzzles"><br><sub>Puzzles</sub></td>
-    <td align="center"><img src="docs/screenshots/sobrio/xeques.png" width="250" alt="Modo Três xeques"><br><sub>Modo Três xeques</sub></td>
+    <td align="center"><img src="docs/screenshots/sobrio/xeques.png" width="250" alt="Three-check mode"><br><sub>Three-check mode</sub></td>
   </tr>
 </table>
 
-## O que tem
+## Features
 
-- **Bots com personalidade**: 6 adversários do nível 400 ao 2000, cada um com rosto, humor e falas próprias. Vencer um libera o próximo. O temperamento muda o tom, o volume, a velocidade e o tempo que cada bot espera antes de comentar. Há no máximo uma fala de espera por turno e nenhuma nos últimos 15 segundos do jogador.
-- **Treinador** — Quatro treinadores e oito níveis, de 400 a 2200 e o Stockfish sem limites. O balão mostra o lance jogado. A voz comenta sem ler jogadas, alterna as frases e faz pausas. As duas dicas são visuais. Desfazer interrompe a voz e limpa o comentário.
-- **Opções de análise** — Na tela inicial ou na engrenagem da partida, ative separadamente a barra de avaliação e a classificação ao vivo. Ambas começam desligadas. A barra na revisão começa ligada e tem seu próprio controle. A faixa maior indica quem está melhor. A orientação acompanha o tabuleiro.
-- **Revisão** — Após jogar contra bots, no Treinador ou em duelo local, toque em **Analisar partida**. A revisão funciona também nos 11 modos malucos. A casa de destino recebe a cor da classificação e o símbolo aparece ao lado da peça. Em duelos, a precisão é calculada separadamente para brancas e pretas. Use os botões, as setas do teclado ou a lista de lances para navegar. Toque em **Ver melhor lance** para comparar com a sugestão do motor. A precisão exclui respostas obrigatórias e lances sem avaliação.
-- **Lance astuto (!?)** — Inspirado na [definição do Chess.com](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc). Um bom lance ou uma imprecisão pode ganhar o selo ao criar um garfo, uma ameaça de mate ou um sacrifício diferente da melhor linha. O app exclui recuos e recapturas e estima a dificuldade pela diferença de pelo menos um peão entre as duas melhores respostas do Stockfish. Não usa estatísticas de jogadores por rating.
-- **Temas** — Em **Temas → Criar a partir do tema atual**, escolha separadamente a cor e o brilho de cada tipo de casa e de cada lado. As peças também têm um controle de reflexo. Toque em **Salvar e usar** para aplicar o tema. Só os temas criados por você podem ser editados ou apagados. Apagar o tema em uso reativa o tema Noite.
-- **Interface** — Toque em **Usar visual sóbrio** na tela inicial para trocar os retratos dos seis bots e dos quatro treinadores, a paleta, a tipografia e os botões. A escolha fica salva e o tema do tabuleiro continua independente.
-- **Vozes** — As falas em português brasileiro usam as vozes neurais Antônio e Francisca da Microsoft, com ajustes de timbre, ritmo e entonação por personagem. O app reproduz os arquivos FLAC offline, sem efeitos de tremor ou ruído de respiração. O treinador também pode usar o TTS do Android se um áudio estiver ausente. O botão de som guarda preferências separadas para bots e treinadores.
-- **Puzzles**: ~3.700 problemas do banco do Lichess, com combo, dica e rating. Quem erra escolhe entre tentar de novo, ver a jogada no tabuleiro ou pular. Os erros das partidas contra os bots e com o treinador também viram puzzles, sem sair do aparelho.
-- **Modos malucos**, contra bot ou em duelo:
-  - **Chess960**: peças de trás embaralhadas.
-  - **Três xeques**: dê 3 xeques e vença.
-  - **Rei da colina**: leve o rei ao centro.
-  - **Crazyhouse**: peças capturadas voltam para o seu lado.
-  - **Atômico**: toda captura explode.
-  - **Antixadrez**: perca todas as peças.
-  - **Horda**: 36 peões contra um exército.
-  - **Corrida de reis**: primeiro rei na última fileira vence.
-  - **Minichess**, **Los Alamos** e **Tinychess**: tabuleiros 5x5, 6x6 e 4x5.
-- **Duelo**: dois jogadores no mesmo celular. Com **Virar**, as peças e as letras ficam de frente para quem vai jogar, cada um numa ponta do aparelho.
-- **Relógio**: bullet, blitz (com incremento), partidas longas ou sem limite.
-- **Ritmo humano**: com relógio, bots e treinadores pensam no tempo de uma pessoa, calibrado com cerca de 135 mil lances reais do Lichess. Lance óbvio sai rápido, posição difícil demora mais, e nenhum passa de 20 segundos. Pode ser desligado nas configurações.
-- **Temas**: Noite, Floresta, Doce, Madeira e Neon.
+- **Bots with personality**: 6 opponents rated 400 to 2000, each with a face, moods and lines of their own. Beating one unlocks the next. Temperament changes the tone, volume, speed and how long each bot waits before commenting. There is at most one waiting line per turn, and none in the player's last 15 seconds.
+- **Coach**: four coaches and eight levels, from 400 to 2200 plus Stockfish with no limits. The bubble shows the move played. The voice comments without reading moves aloud, varies its lines and takes breaks. Both hints are visual. Undo stops the voice and clears the comment.
+- **Analysis options**: turn the evaluation bar and live move grading on separately, from the home screen or the gear during a game. Both start off. The bar in the review starts on and has its own switch.
+- **Review**: after playing a bot, the coach or a local duel, tap **Analyze game**. It also works in the 11 crazy modes. The destination square takes the color of the grade, with its symbol next to the piece. In duels, accuracy is computed separately for White and Black. Move around with the buttons, the keyboard arrows or the move list, and compare any move with the engine's suggestion.
+- **Tricky move (!?)**: inspired by [Chess.com's definition](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc). A good move or an inaccuracy can earn it by creating a fork, a mate threat or a sacrifice that differs from the best line. Difficulty is estimated from a gap of at least one pawn between Stockfish's two best replies, not from player statistics.
+- **Puzzles**: about 3,700 problems from the Lichess database, with streaks, hints and a rating. After a wrong move you choose: try again, watch the solution on the board, or skip. Mistakes from your own games against bots and coaches also become puzzles, without leaving the device.
+- **Crazy modes**, against a bot or as a duel:
+  - **Chess960**: shuffled back rank.
+  - **Three-check**: give 3 checks and win.
+  - **King of the hill**: take your king to the center.
+  - **Crazyhouse**: captured pieces join your side.
+  - **Atomic**: every capture explodes.
+  - **Antichess**: lose all your pieces.
+  - **Horde**: 36 pawns against an army.
+  - **Racing kings**: first king to the last rank wins.
+  - **Minichess**, **Los Alamos** and **Tinychess**: 5x5, 6x6 and 4x5 boards.
+- **Duel**: two players on the same phone. With **Flip**, pieces and coordinates turn to face whoever is about to move, one player at each end of the device.
+- **Clock**: bullet, blitz (with increment), long games or no limit.
+- **Human pace**: in timed games, bots and coaches think for as long as a person would, calibrated with about 135,000 real Lichess moves. Obvious moves come quickly, hard positions take longer, and no move takes more than 20 seconds. It can be turned off in the settings.
+- **Board themes**: Night, Forest, Candy, Wood and Neon, or your own. Pick the color and brightness of each square and each side, plus the shine of the pieces. Coordinates take their color from the theme.
+- **Two languages**: interface, lines, voices and move notation in English and Portuguese. The app follows the phone's language the first time, and you can switch on the home screen.
+- **Voices**: Microsoft neural voices, tuned per character and bundled as FLAC files that play offline. The coach can fall back to Android's text-to-speech if a recording is missing. The sound button keeps separate preferences for bots and coaches.
 
-Tudo roda offline: o [Stockfish](https://stockfishchess.org/) joga o xadrez normal e o [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) as variantes, ambos no próprio aparelho.
+Everything runs offline: [Stockfish](https://stockfishchess.org/) plays standard chess and [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) plays the variants, both on the device itself.
 
-## Como compilar
+## Building
 
-Requer Android SDK, NDK e JDK 17. Só arm64.
+Requires the Android SDK, the NDK and JDK 17. arm64 only.
 
 ```sh
-bash tools/build_stockfish.sh      # baixa e compila o Stockfish para Android (uma vez)
-bash tools/build_fairy.sh          # idem para o Fairy-Stockfish
+bash tools/build_stockfish.sh      # downloads and builds Stockfish for Android (once)
+bash tools/build_fairy.sh          # same for Fairy-Stockfish
 cd android && ./gradlew assembleDebug
 ```
 
-Kotlin + Jetpack Compose. O tabuleiro, as regras e as animações são código próprio; o Stockfish entra como executável separado.
+Kotlin + Jetpack Compose. The board, rules and animations are original code; Stockfish runs as a separate executable.
 
-## Créditos
+## Credits
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish) e [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) (GPL-3.0)
-- Puzzles e tempos de lance do [banco de dados do Lichess](https://database.lichess.org/) (CC0)
-- Fonte [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License)
+- [Stockfish](https://github.com/official-stockfish/Stockfish) and [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish) (GPL-3.0)
+- Puzzles and move times from the [Lichess database](https://database.lichess.org/) (CC0)
+- [Nunito](https://fonts.google.com/specimen/Nunito) font (SIL Open Font License)
 
-## Licença
+## License
 
 GPL-3.0.
