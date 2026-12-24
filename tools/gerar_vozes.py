@@ -1,4 +1,4 @@
-"""Rebuild the Brazilian Portuguese voice assets, retaining original character timbres.
+"""Rebuild the Brazilian Portuguese and English voice assets, retaining original character timbres.
 Requires numpy, soundfile, edge-tts. Run from repo root. Only the fixed spoken lines
 are sent to the speech service. Source audio is cached in android/build/voice-source.
 """
@@ -34,15 +34,32 @@ PROFILES = {
     "pipoca": ("Antonio", 3, 6, 1.0),
 }
 
+# English narrators; pitch, speed and resampling come from PROFILES.
+ENGLISH = {
+    "tico": "en-US-GuyNeural", "gertrudes": "en-GB-SoniaNeural", "madame": "en-US-MichelleNeural",
+    "gambito": "en-US-RogerNeural", "lucia": "en-US-JennyNeural", "barao": "en-GB-RyanNeural",
+    "teo": "en-US-EricNeural", "leo": "en-US-BrianNeural", "iris": "en-US-AriaNeural",
+    "pipoca": "en-US-SteffanNeural",
+}
+
+
+def translations():
+    source = (SRC / "i18n/InglesFalas.kt").read_text("utf8")
+    return dict(re.findall(r'"([^"]+)" to\s+"([^"]+)"', source))
+
 
 def inventory():
+    """(event, line, is_english) of every fixed line, by character."""
     result = {}
+    english = translations()
     for path in ("bots/Bots.kt", "coach/Coaches.kt"):
         for section in (SRC / path).read_text("utf8").split('id = "')[1:]:
             who = section.split('"')[0]
             groups = re.findall(r'(?:Bot|Coach)Event\.(\w+) to listOf\((.*?)\),\s*\n', section, re.S)
-            result[who] = [(event, line) for event, group in groups
-                           for line in re.findall('"([^"]+)"', group) if '{' not in line]
+            lines = [(event, line) for event, group in groups
+                     for line in re.findall('"([^"]+)"', group) if '{' not in line]
+            result[who] = [(event, line, False) for event, line in lines]
+            result[who] += [(event, english[line], True) for event, line in lines]
     assert result.keys() == PROFILES.keys()
     return result
 
@@ -51,18 +68,18 @@ def key(who, line):
     return Path(who) / hashlib.sha256(line.encode()).hexdigest()[:16]
 
 
-async def fetch(who, event, line):
+async def fetch(who, event, line, is_english):
     import edge_tts
     voice, pitch, speed, _ = PROFILES[who]
     if event in {"BOT_LOSES_QUEEN", "BOT_CHECKS", "BOT_WINS", "WIN", "PRAISE_BEST"}:
         pitch += 3
         speed += 2
-    if line.startswith("A Baronesa?!"):
+    if line.startswith(("A Baronesa?!", "The Baroness?!")):
         pitch, speed = -1, 5
     text = re.sub(r'[A-ZÁÃÇÉÊÓÚÍ]{3,}', lambda m: m[0].capitalize(), line)
-    text = text.replace("(a)", "").replace("47", "quarenta e sete").replace("?!", "?")
+    text = text.replace("(a)", "").replace("47", "forty-seven" if is_english else "quarenta e sete").replace("?!", "?")
     text = text.replace("...", "…").replace("Opa opa opa", "Opa, opa, opa")
-    name = f"pt-BR-{voice}Neural"
+    name = ENGLISH[who] if is_english else f"pt-BR-{voice}Neural"
     cache = CACHE / key(who, line).with_suffix(".mp3")
     if cache.exists():
         return
@@ -98,8 +115,8 @@ async def download():
     async def worker():
         nonlocal completed
         while not jobs.empty():
-            who, event, line = jobs.get_nowait()
-            await fetch(who, event, line)
+            item = jobs.get_nowait()
+            await fetch(*item)
             completed += 1
             if completed % 25 == 0:
                 print("Remaining", total - completed, flush=True)
@@ -144,7 +161,7 @@ def master(samples, who):
 def render():
     count = 0
     for who, items in inventory().items():
-        for _, line in items:
+        for _, line, _ in items:
             stem = key(who, line)
             src = CACHE / stem.with_suffix(".mp3")
             if not src.exists():
