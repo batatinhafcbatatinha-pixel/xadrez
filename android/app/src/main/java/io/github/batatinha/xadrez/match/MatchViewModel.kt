@@ -48,6 +48,8 @@ class MatchViewModel(
     private val engine: ChessEngine,
     private val prefs: Prefs,
     val variant: Variant = Variants.STANDARD,
+    /** Recebe a partida (ou o lance desfeito, com true) para virar puzzle dos erros da pessoa. */
+    private val onMistakes: (Game, Side, Boolean) -> Unit = { _, _, _ -> },
 ) : ViewModel() {
     val botSide = playerSide.other
     val controller = BoardController(Game.of(variant), setOf(playerSide))
@@ -210,6 +212,7 @@ class MatchViewModel(
         if (_result.value != null) return
         botJob?.cancel()
         _result.value = o
+        onMistakes(controller.game, playerSide, false)
         val winner = o.winner
         when (winner) {
             botSide -> say(BotEvent.BOT_WINS, force = true)
@@ -231,6 +234,7 @@ class MatchViewModel(
         val g = controller.game
         if (g.history.none { it.moved.side == playerSide }) return
         botJob?.cancel()
+        onMistakes(g, playerSide, true)
         controller.onGameChanged = null
         if (g.history.lastOrNull()?.moved?.side == botSide) controller.undo()
         controller.undo()
@@ -245,6 +249,11 @@ class MatchViewModel(
         controller.game.resign(playerSide)
         controller.refresh()
         finish()
+    }
+
+    /** Saiu no meio da partida: os erros feitos até aqui também contam. */
+    override fun onCleared() {
+        if (_result.value == null) onMistakes(controller.game, playerSide, false)
     }
 
     val canUndo: Boolean get() = _result.value == null && controller.game.history.any { it.moved.side == playerSide }

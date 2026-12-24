@@ -4,11 +4,13 @@ import io.github.batatinha.xadrez.rules.Move
 import io.github.batatinha.xadrez.rules.Variant
 import io.github.batatinha.xadrez.rules.Variants
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.BufferedWriter
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Uma linha da análise. [cp] é do ponto de vista de quem joga; mate vira ±(100000 - lances). */
 data class EngineLine(val move: Move, val cp: Int, val mate: Int?, val pv: List<Move>)
@@ -20,14 +22,34 @@ interface ChessEngine {
 
 /** Escolhe o motor pela variante: Stockfish oficial no xadrez normal, Fairy-Stockfish nas variantes. */
 class EngineRouter(private val stockfish: ChessEngine, private val fairy: ChessEngine) : ChessEngine {
-    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?, variant: Variant) =
-        (if (variant.engineVariant == null) stockfish else fairy).analyze(fen, multiPv, depth, movetimeMs, variant)
+    private val inUse = AtomicInteger()
+    @Volatile private var lastUse = 0L
+
+    override suspend fun analyze(fen: String, multiPv: Int, depth: Int, movetimeMs: Int?, variant: Variant): List<EngineLine> {
+        inUse.incrementAndGet()
+        try {
+            return (if (variant.engineVariant == null) stockfish else fairy).analyze(fen, multiPv, depth, movetimeMs, variant)
+        } finally {
+            lastUse = System.nanoTime()
+            inUse.decrementAndGet()
+        }
+    }
+
+    /** Busca de segundo plano: espera o motor ficar parado, para nunca atrasar a partida ou a revisão. */
+    suspend fun analyzeWhenIdle(fen: String, multiPv: Int, depth: Int, movetimeMs: Int): List<EngineLine> {
+        while (inUse.get() > 0 || System.nanoTime() - lastUse < IDLE_NS) delay(200)
+        return stockfish.analyze(fen, multiPv, depth, movetimeMs)
+    }
 
     suspend fun warmUp(variant: Variant) {
         ((if (variant.engineVariant == null) stockfish else fairy) as? StockfishEngine)?.warmUp(variant)
     }
 
     override fun close() { stockfish.close(); fairy.close() }
+
+    private companion object {
+        const val IDLE_NS = 1_500_000_000L
+    }
 }
 
 /**

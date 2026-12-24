@@ -173,7 +173,7 @@ private fun App(app: XadrezApp) {
                     val bot = Bots.byId(s.botId)
                     val vm: MatchViewModel = viewModel(
                         rememberScreenOwner(s.encode()),
-                        factory = remember(s) { factory { MatchViewModel(bot, s.side, TimeControl.decode(s.time), app.engine, app.prefs, Variants.byId(s.variant)) } },
+                        factory = remember(s) { factory { MatchViewModel(bot, s.side, TimeControl.decode(s.time), app.engine, app.prefs, Variants.byId(s.variant), app.gamePuzzles::submit) } },
                     )
                     val exit = if (s.variant == Variants.STANDARD.id) home else ({ go(Screen.VariantSetup(s.variant)) })
                     MatchScreen(vm, theme, onExit = exit, onRematch = { go(s.copy(side = s.side.other, serial = s.serial + 1)) })
@@ -197,6 +197,7 @@ private fun App(app: XadrezApp) {
                                     voiceEnabled = app.prefs.coachVoiceEnabled,
                                     onVoiceChanged = { app.prefs.coachVoiceEnabled = it },
                                     humanPace = { app.prefs.humanPace.value },
+                                    onMistakes = app.gamePuzzles::submit,
                                 )
                             }
                         },

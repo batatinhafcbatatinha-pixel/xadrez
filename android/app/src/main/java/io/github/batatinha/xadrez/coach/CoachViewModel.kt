@@ -85,6 +85,8 @@ class CoachViewModel(
     private val rng: Random = Random.Default,
     /** Pensar no ritmo de uma pessoa nas partidas com relógio (configuração do usuário). */
     private val humanPace: () -> Boolean = { false },
+    /** Recebe a partida (ou o lance desfeito, com true) para virar puzzle dos erros da pessoa. */
+    private val onMistakes: (Game, Side, Boolean) -> Unit = { _, _, _ -> },
 ) : ViewModel() {
     val botSide: Side = playerSide.other
     val controller = BoardController(Game.of(Variants.STANDARD), setOf(playerSide))
@@ -236,6 +238,7 @@ class CoachViewModel(
         val g = controller.game
         if (g.history.none { it.moved.side == playerSide }) return
         generation++
+        onMistakes(g, playerSide, true)
         _hint.value = null
         _feedback.value = null
         effects.clearMarks()
@@ -262,6 +265,11 @@ class CoachViewModel(
             viewModelScope.launch { linesFor(fen, ANALYSIS_MULTI_PV) }
         }
         speakText("", Mood.NEUTRAL)
+    }
+
+    /** Saiu no meio da partida: os erros feitos até aqui também contam. */
+    override fun onCleared() {
+        if (_result.value == null) onMistakes(controller.game, playerSide, false)
     }
 
     fun resign() {
@@ -424,6 +432,7 @@ class CoachViewModel(
         if (_result.value != null) return
         generation++
         _result.value = outcome
+        onMistakes(controller.game, playerSide, false)
         _hint.value = null
         val winner = outcome.winner
         when {
