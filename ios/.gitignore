@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+build/
+motores/obj/
+motores/pronto/
+# feitos pelo xcodegen
+Xadrez.xcodeproj/
+App/Info.plist

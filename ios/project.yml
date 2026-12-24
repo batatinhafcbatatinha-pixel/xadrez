@@ -1,0 +1,73 @@
+# Projeto do Xcode em texto. Num Mac: brew install xcodegen && cd ios && xcodegen
+name: Xadrez
+options:
+  bundleIdPrefix: io.github.batatinha
+  deploymentTarget:
+    iOS: "15.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    COMPRESS_PNG_FILES: "NO"
+targets:
+  Xadrez:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      # as mesmas imagens, fontes, sons, vozes e puzzles do Android, sem cópia no repositório
+      - path: ../android/app/src/main/assets/voices
+        type: folder
+        buildPhase: resources
+      - path: ../android/app/src/main/res/raw
+        type: folder
+        buildPhase: resources
+      - path: ../android/app/src/main/res/drawable-nodpi
+        type: folder
+        buildPhase: resources
+      - path: ../android/app/src/main/res/font
+        type: folder
+        buildPhase: resources
+      - path: ../android/app/src/main/assets/puzzles.csv
+        buildPhase: resources
+    dependencies:
+      - framework: motores/pronto/Motores.xcframework
+        embed: false
+    preBuildScripts:
+      - name: Compilar o código comum em Kotlin
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT"
+          ./gradlew :comum:embedAndSignAppleFrameworkForXcode
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.batatinha.xadrez
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: App/Ponte.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        FRAMEWORK_SEARCH_PATHS: $(inherited) $(SRCROOT)/comum/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: $(inherited) -framework XadrezKit -lc++
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Chess
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # libera os 120 quadros por segundo; o Compose não abre sem esta linha
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: Fundo
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
