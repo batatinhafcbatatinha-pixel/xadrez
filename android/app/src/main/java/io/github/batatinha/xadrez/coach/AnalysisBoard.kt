@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import io.github.batatinha.xadrez.XadrezApp
 import io.github.batatinha.xadrez.board.*
 import io.github.batatinha.xadrez.engine.EngineLine
+import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.ui.theme.Cores
 import kotlinx.coroutines.ensureActive
 import java.util.Locale
@@ -164,7 +165,7 @@ internal fun AnalysisBoard(
     controller: BoardController,
     theme: BoardTheme,
     flipped: Boolean,
-    rotateBlackPieces: Boolean = false,
+    facing: Side = Side.WHITE,
     effectsState: EffectsLayerState? = null,
     reviewing: Boolean = false,
     reviewCp: Int? = null,
@@ -202,7 +203,7 @@ internal fun AnalysisBoard(
         if (bar) EvaluationBar(if (reviewing) reviewCp else result.first, flipped,
             Modifier.width(27.dp).height(square * variant.ranks))
         Box(Modifier.fillMaxWidth().padding(start = gutter)) {
-            ChessBoard(controller, theme, flipped, rotateBlackPieces = rotateBlackPieces,
+            ChessBoard(controller, theme, flipped, facing = facing,
                 effectsState = effectsState, reviewColor = quality?.let { reviewColor(it) }, onEffect = onEffect)
             if (target != null && quality != null) {
                 val col = if (flipped) variant.files - 1 - target.file else target.file

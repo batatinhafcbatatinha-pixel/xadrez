@@ -16,8 +16,9 @@ class LocalGameViewModel(private val saved: SavedStateHandle) : ViewModel() {
     val controllerFlow: StateFlow<BoardController> = _controller.asStateFlow()
     val controller: BoardController get() = _controller.value
 
-    private val _rotateBlack = MutableStateFlow(saved.get<Boolean>(KEY_ROTATE) ?: false)
-    val rotateBlack: StateFlow<Boolean> = _rotateBlack.asStateFlow()
+    /** Peças e letras giram para ficar de frente para quem vai jogar. */
+    private val _turnToPlayer = MutableStateFlow(saved.get<Boolean>(KEY_ROTATE) ?: false)
+    val turnToPlayer: StateFlow<Boolean> = _turnToPlayer.asStateFlow()
 
     private fun create(game: Game) = BoardController(game, setOf(Side.WHITE, Side.BLACK)).also { c ->
         c.onGameChanged = { saved[KEY_GAME] = c.game.toSaved() }
@@ -44,8 +45,8 @@ class LocalGameViewModel(private val saved: SavedStateHandle) : ViewModel() {
     }
 
     fun toggleRotate() {
-        _rotateBlack.value = !_rotateBlack.value
-        saved[KEY_ROTATE] = _rotateBlack.value
+        _turnToPlayer.value = !_turnToPlayer.value
+        saved[KEY_ROTATE] = _turnToPlayer.value
     }
 
     private companion object {

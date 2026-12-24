@@ -48,6 +48,6 @@ class LocalGameViewModelTest {
     @Test fun toggleRotate() {
         val vm = LocalGameViewModel(SavedStateHandle())
         vm.toggleRotate()
-        assertTrue(vm.rotateBlack.value)
+        assertTrue(vm.turnToPlayer.value)
     }
 }

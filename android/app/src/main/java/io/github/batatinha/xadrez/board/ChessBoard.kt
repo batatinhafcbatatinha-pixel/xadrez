@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -40,6 +41,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.github.batatinha.xadrez.rules.Side
 import io.github.batatinha.xadrez.rules.Square
+import io.github.batatinha.xadrez.ui.theme.Cores
+import io.github.batatinha.xadrez.ui.theme.Nunito
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -60,9 +68,15 @@ fun ChessBoard(
     theme: BoardTheme,
     flipped: Boolean,
     modifier: Modifier = Modifier,
-    rotateBlackPieces: Boolean = false,
+    /**
+     * Para quem as peças e as letras ficam de frente. Com PRETAS, tudo gira no lugar para a pessoa
+     * sentada na outra ponta do celular; as casas não mudam de posição.
+     */
+    facing: Side = Side.WHITE,
     effectsState: EffectsLayerState? = null,
     reviewColor: androidx.compose.ui.graphics.Color? = null,
+    /** Lance que a tela está mostrando: casa de saída e casa de chegada pintadas. */
+    guide: Pair<Square, Square>? = null,
     onEffect: (BoardEffect) -> Unit = {},
 ) {
     val state by controller.state.collectAsState()
@@ -73,6 +87,14 @@ fun ChessBoard(
     var visuals by remember(controller) { mutableStateOf(animator.pieces) }
     val anims = remember(controller) { HashMap<Int, PieceAnim>() }
     val scope = rememberCoroutineScope()
+    val measurer = rememberTextMeasurer(cacheSize = 32)
+    val inkOnDark = remember(theme) { theme.coordinateInk(onDark = true) }
+    val inkOnLight = remember(theme) { theme.coordinateInk(onDark = false) }
+    val labelFont = if (Cores.sobrio) FontFamily.Default else Nunito
+    val labelWeight = if (Cores.sobrio) FontWeight.Medium else FontWeight.ExtraBold
+    // espera a peça pousar antes de girar
+    val turn by animateFloatAsState(if (facing == Side.BLACK) 180f else 0f, tween(320, delayMillis = 260), label = "virar")
+    val currentFacing by rememberUpdatedState(facing)
     val dotsAlpha = remember { Animatable(0f) }
     val invalidAlpha = remember { Animatable(0f) }
     var invalidSq by remember { mutableStateOf<Square?>(null) }
@@ -263,7 +285,7 @@ fun ChessBoard(
                             val v = visuals.firstOrNull { it.id == draggingId }
                             if (v != null) {
                                 val colF = ch.position.x / squarePx - 0.5f
-                                val rowF = (ch.position.y - liftPx) / squarePx - 0.5f
+                                val rowF = (ch.position.y - if (currentFacing == Side.BLACK) -liftPx else liftPx) / squarePx - 0.5f
                                 val a = anim(v)
                                 scope.launch { a.x.snapTo(if (currentFlipped) W - 1 - colF else colF) }
                                 scope.launch { a.y.snapTo(if (currentFlipped) rowF else H - 1 - rowF) }
@@ -327,6 +349,25 @@ fun ChessBoard(
                     topLeft(it), Size(sq, sq),
                 )
             }
+            guide?.let { (a, b) ->
+                val edge = sq * 0.07f
+                drawRect(Cores.Azul, topLeft(a), Size(sq, sq), alpha = 0.45f)
+                drawRect(Cores.Azul, topLeft(b), Size(sq, sq), alpha = 0.7f)
+                drawRect(Cores.Azul, topLeft(b) + Offset(edge / 2, edge / 2), Size(sq - edge, sq - edge), style = Stroke(edge))
+            }
+            // letras e números nas casas da borda, sempre à esquerda e embaixo de quem olha
+            val labelStyle = TextStyle(fontFamily = labelFont, fontWeight = labelWeight, fontSize = (sq * 0.22f).toSp())
+            fun ink(s: Square) = if ((s.file + s.rank) % 2 == 0) inkOnDark else inkOnLight
+            // de quem olha da outra ponta: a borda oposta, com o texto girado dentro da própria casa
+            val across = turn > 90f
+            val fromBlack = flipped != across
+            fun label(s: Square, text: String, atTop: Boolean) = rotate(if (across) 180f else 0f, center(s)) {
+                val t = measurer.measure(text, labelStyle)
+                drawText(t, ink(s), topLeft(s) +
+                    if (atTop) Offset(sq * 0.08f, sq * 0.03f) else Offset(sq * 0.92f - t.size.width, sq * 0.97f - t.size.height))
+            }
+            for (r in 0 until H) Square.of(if (fromBlack) W - 1 else 0, r).let { label(it, "${it.rank + 1}", atTop = true) }
+            for (f in 0 until W) Square.of(f, if (fromBlack) H - 1 else 0).let { label(it, "${'a' + it.file}", atTop = false) }
             state.hover?.let { if (it != state.selected) drawRect(theme.hover, topLeft(it), Size(sq, sq)) }
             for (t in state.quietTargets) {
                 drawCircle(theme.dot, radius = sq * 0.15f * (0.6f + 0.4f * dotsAlpha.value), center = center(t), alpha = dotsAlpha.value)
@@ -345,11 +386,13 @@ fun ChessBoard(
                 val shake = a.shake.value
                 val sx = if (shake > 0f) sin(shake * 6 * PI).toFloat() * shakePx * (1 - shake) else 0f
                 val base = Offset((fx + 0.5f) * sq + sx, (fy + 0.5f) * sq)
-                drawPieceShadow(base, sq, lift)
                 val c = base + Offset(0f, -sq * 0.10f * lift - sq * 0.03f)
                 val colors = if (v.piece.side == Side.WHITE) theme.whitePiece else theme.blackPiece
-                val draw: DrawScope.() -> Unit = { drawPiece(v.piece, c, sq * 0.95f * a.scale.value, colors) }
-                if (rotateBlackPieces && v.piece.side == Side.BLACK) rotate(180f, c) { draw() } else draw()
+                val draw: DrawScope.() -> Unit = {
+                    drawPieceShadow(base, sq, lift)
+                    drawPiece(v.piece, c, sq * 0.95f * a.scale.value, colors)
+                }
+                if (turn != 0f) rotate(turn, base) { draw() } else draw()
             }
 
             // fantasmas: onde as peças vão estar depois dos pre-moves
@@ -358,8 +401,7 @@ fun ChessBoard(
                 val colors = if (piece.side == Side.WHITE) theme.whitePiece else theme.blackPiece
                 val rect = androidx.compose.ui.geometry.Rect(topLeft(gs), Size(sq, sq))
                 drawContext.canvas.saveLayer(rect, androidx.compose.ui.graphics.Paint().apply { alpha = 0.55f })
-                val draw: DrawScope.() -> Unit = { drawPiece(piece, c, sq * 0.95f, colors) }
-                if (rotateBlackPieces && piece.side == Side.BLACK) rotate(180f, c) { draw() } else draw()
+                drawPiece(piece, c, sq * 0.95f, colors)
                 drawContext.canvas.restore()
             }
 

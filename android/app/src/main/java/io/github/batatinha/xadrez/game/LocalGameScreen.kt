@@ -60,7 +60,7 @@ fun LocalGameScreen(
     remember(variant) { vm.ensureVariant(variant); 0 }
     if (onExit != null) androidx.activity.compose.BackHandler { onExit() }
     val controller by vm.controllerFlow.collectAsState()
-    val rotate by vm.rotateBlack.collectAsState()
+    val rotate by vm.turnToPlayer.collectAsState()
     val ctx = LocalContext.current
     val feedback = remember { BoardFeedback(ctx) }
     DisposableEffect(Unit) { onDispose { feedback.release() } }
@@ -89,6 +89,8 @@ fun LocalGameScreen(
             LaunchedEffect(confirmResign) { if (confirmResign) { delay(3000); confirmResign = false } }
             val balance = remember(state) { game.materialBalance() }
             val turn = state.position.sideToMove
+            // cada pessoa numa ponta do celular: na vez das pretas tudo fica de frente para elas
+            val facing = if (rotate && turn == Side.BLACK && outcome == null) Side.BLACK else Side.WHITE
 
             Box(Modifier.fillMaxSize().background(theme.background)) {
                 Column(
@@ -117,7 +119,7 @@ fun LocalGameScreen(
                         Modifier.graphicsLayer { rotationZ = if (rotate) 180f else 0f },
                     )
                     AnalysisBoard(
-                        controller, theme, flipped = false, rotateBlackPieces = rotate, effectsState = effects,
+                        controller, theme, flipped = false, facing = facing, effectsState = effects,
                         onEffect = { e -> feedback.onEffect(e) },
                     )
                     if (v.drops) Pocket(state.position, Side.WHITE, controller, theme, state.selectedDrop, canUse = state.interactive && turn == Side.WHITE)
@@ -139,7 +141,9 @@ fun LocalGameScreen(
                 }
 
                 state.pendingPromotion?.let {
-                    PromotionPicker(turn, theme, game.variant.promotions) { t -> controller.choosePromotion(t) }
+                    Box(Modifier.graphicsLayer { rotationZ = if (facing == Side.BLACK) 180f else 0f }) {
+                        PromotionPicker(turn, theme, game.variant.promotions) { t -> controller.choosePromotion(t) }
+                    }
                 }
                 if (outcome != null && !dismissed) {
                     GameOverSheet(outcome, onPlayAgain = { vm.newGame(); controller.refresh() }, onViewBoard = { dismissed = true }, onAnalyze = openReview)

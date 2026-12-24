@@ -1,6 +1,8 @@
 package io.github.batatinha.xadrez.board
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 /** [outline]: contorno opcional, para a peça clara não sumir na casa clara. */
 data class PieceColors(val body: Color, val shade: Color, val highlight: Color, val detail: Color, val outline: Color? = null)
@@ -19,7 +21,26 @@ data class BoardTheme(
     val background: Color,
     val whitePiece: PieceColors,
     val blackPiece: PieceColors,
-)
+) {
+    /**
+     * Cor das letras e números sobre uma casa: a da casa oposta, puxada para o claro ou o escuro
+     * só até ficar legível. Assim vale para qualquer tema, inclusive os criados pela pessoa.
+     */
+    fun coordinateInk(onDark: Boolean): Color {
+        val square = if (onDark) dark else light
+        val other = if (onDark) light else dark
+        val end = if (square.luminance() < 0.18f) Color.White else Color.Black
+        return (0..20).map { lerp(other, end, it / 20f) }.first { contrast(it, square) >= COORDINATE_CONTRAST || it == end }
+    }
+}
+
+/** Contraste mínimo recomendado para texto pequeno (WCAG AA). */
+const val COORDINATE_CONTRAST = 4.5f
+
+fun contrast(a: Color, b: Color): Float {
+    val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+    return (hi + 0.05f) / (lo + 0.05f)
+}
 
 object BoardThemes {
     val NOITE = BoardTheme(
